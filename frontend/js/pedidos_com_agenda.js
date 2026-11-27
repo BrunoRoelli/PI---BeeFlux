@@ -594,7 +594,7 @@ function abrirModalNovoPedido() {
         const agora = new Date();
         inputDataHora.min = formatarDateTimeLocal(agora);
 
-        const sugestao = new Date(agora.getTime() + 60 * 60 * 1000);
+        const sugestao = new Date(agora);
         inputDataHora.value = formatarDateTimeLocal(sugestao);
     }
 
@@ -636,7 +636,7 @@ function alternarCamposAgendamento() {
         const agora = new Date();
         inputDataHora.min = formatarDateTimeLocal(agora);
         if (!inputDataHora.value) {
-            const sugestao = new Date(agora.getTime() + 60 * 60 * 1000);
+            const sugestao = new Date(agora);
             inputDataHora.value = formatarDateTimeLocal(sugestao);
         }
     }
