@@ -5,14 +5,18 @@ export function arredondarMoeda(n: number): number {
 }
 
 /**
- * Correção 6: Tratamento de quantidade para evitar arredondamento para zero.
- * Se for unidade (un), arredonda para inteiro. Se for peso (ex: kg, g), mantemos precisão de até 3 casas decimais (gramas).
+ * Tratamento de quantidade para evitar arredondamento para zero.
+ * Se for unidade (un), arredonda para inteiro. Se for peso (ex: kg, g), mantemos precisão de até 3 casas decimais.
  */
 export function arredondarQuantidade(n: number, unidadeMedida?: string): number {
-  if (unidadeMedida && ['un', 'und', 'unid', 'unidade', 'unidades', 'pç', 'pc', 'peça', 'peças', 'g', 'gr', 'grama', 'gramas'].includes(unidadeMedida.trim().toLowerCase())) {
+  if (
+    unidadeMedida &&
+    ['un', 'und', 'unid', 'unidade', 'unidades', 'pç', 'pc', 'peça', 'peças', 'g', 'gr', 'grama', 'gramas'].includes(
+      unidadeMedida.trim().toLowerCase()
+    )
+  ) {
     return Math.max(1, Math.round(n));
   }
-  // Para peso/granel (kg, g, etc), 3 casas decimais sem zerar valores mínimos válidos
   const arredondado = Math.round(n * 1000) / 1000;
   return arredondado > 0 ? arredondado : n;
 }
@@ -36,15 +40,30 @@ export function dataValidaFormato(data: string): boolean {
   );
 }
 
+/**
+ * Converte strings de data/hora para timestamp (ms), garantindo que datas
+ * sem fuso explícito (ex: "2026-11-26 22:00:00") sejam interpretadas no
+ * horário de Brasília (-03:00), independentemente do fuso do servidor Node.js.
+ */
+function parseDataHoraBrasil(dataHora: string): number {
+  const limpa = dataHora.trim();
+  if (/(Z|[+-]\d{2}:\d{2})$/i.test(limpa)) {
+    return new Date(limpa).getTime();
+  }
+  const isoLocal = limpa.replace(' ', 'T');
+  return new Date(`${isoLocal}-03:00`).getTime();
+}
+
 export function dataHoraValida(dataHora: string): boolean {
   if (typeof dataHora !== 'string' || !dataHora.trim()) return false;
-  const d = new Date(dataHora);
-  return Number.isFinite(d.getTime());
+  return Number.isFinite(parseDataHoraBrasil(dataHora));
 }
 
 export function dataHoraFutura(dataHora: string, agora = new Date()): boolean {
-  const instante = new Date(dataHora).getTime();
-  return Number.isFinite(instante) && instante > agora.getTime();
+  const instante = parseDataHoraBrasil(dataHora);
+  // Tolerância de 60 segundos para evitar bloqueio durante o preenchimento do formulário
+  const toleranciaMs = 60 * 1000;
+  return Number.isFinite(instante) && instante > agora.getTime() - toleranciaMs;
 }
 
 export function calcularTotaisPedido(

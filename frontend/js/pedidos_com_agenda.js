@@ -188,8 +188,6 @@ async function filtrarPedidos() {
 
     renderizarTabela(filtrados);
 }
-    renderizarTabela(filtrados);
-}
 
 // ==========================================================
 // AGENDA PERSONALIZADA DO BEEFLUX (TEMPO REAL)
@@ -399,35 +397,60 @@ async function abrirDetalhesPedido(idPedido) {
         const acoesDiv = document.getElementById('modal-acoes-status');
         acoesDiv.innerHTML = '';
 
-        if (p.status_pedido === 'PENDENTE') {
+        const transicoesDisponiveis = {
+            PENDENTE: [
+                { valor: 'CONFIRMADO', label: 'Confirmado' },
+                { valor: 'EM_PREPARACAO', label: 'Em Preparação' },
+                { valor: 'PRONTO', label: 'Pronto' },
+                { valor: 'CONCLUIDO', label: 'Concluído' },
+                { valor: 'CANCELADO', label: 'Cancelado' }
+            ],
+            CONFIRMADO: [
+                { valor: 'EM_PREPARACAO', label: 'Em Preparação' },
+                { valor: 'PRONTO', label: 'Pronto' },
+                { valor: 'CONCLUIDO', label: 'Concluído' },
+                { valor: 'CANCELADO', label: 'Cancelado' }
+            ],
+            EM_PREPARACAO: [
+                { valor: 'PRONTO', label: 'Pronto' },
+                { valor: 'CONCLUIDO', label: 'Concluído' },
+                { valor: 'CANCELADO', label: 'Cancelado' }
+            ],
+            PRONTO: [
+                { valor: 'CONCLUIDO', label: 'Concluído' },
+                { valor: 'CANCELADO', label: 'Cancelado' }
+            ],
+            CONCLUIDO: [],
+            CANCELADO: []
+        };
+
+        const opcoes = transicoesDisponiveis[p.status_pedido] || [];
+
+        if (opcoes.length > 0) {
             acoesDiv.innerHTML = `
-                <button class="botao-primario" type="button" onclick="atualizarStatus(${p.id_pedido}, 'CONFIRMADO')"><i class="fa-solid fa-check"></i> Confirmar Pedido</button>
-                <button class="btn-secondary" type="button" style="color: #be123c;" onclick="cancelarPedido(${p.id_pedido})"><i class="fa-solid fa-ban"></i> Cancelar</button>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; width: 100%;">
+                    <select id="modal-select-status" class="form-control" style="flex: 1; min-width: 180px; padding: 8px 12px; border-radius: 8px; border: 1px solid #ddd;">
+                        <option value="">Alterar status para...</option>
+                        ${opcoes.map(op => `<option value="${op.valor}">${op.label}</option>`).join('')}
+                    </select>
+                    <button class="botao-primario" type="button" onclick="confirmarMudancaStatus(${p.id_pedido})">
+                        <i class="fa-solid fa-check"></i> Aplicar Status
+                    </button>
+                </div>
             `;
-        } else if (p.status_pedido === 'CONFIRMADO') {
-            acoesDiv.innerHTML = `
-                <button class="botao-primario" type="button" onclick="atualizarStatus(${p.id_pedido}, 'EM_PREPARACAO')"><i class="fa-solid fa-utensils"></i> Iniciar Produção</button>
-                <button class="btn-secondary" type="button" style="color: #be123c;" onclick="cancelarPedido(${p.id_pedido})"><i class="fa-solid fa-ban"></i> Cancelar</button>
-            `;
-        } else if (p.status_pedido === 'EM_PREPARACAO') {
-            acoesDiv.innerHTML = `
-                <button class="botao-primario" type="button" onclick="atualizarStatus(${p.id_pedido}, 'PRONTO')"><i class="fa-solid fa-box"></i> Marcar como Pronto</button>
-            `;
-        } else if (p.status_pedido === 'PRONTO') {
-            acoesDiv.innerHTML = `
-                <button class="botao-primario" type="button" onclick="atualizarStatus(${p.id_pedido}, 'CONCLUIDO')"><i class="fa-solid fa-circle-check"></i> Concluir Entrega</button>
-            `;
+        } else {
+            acoesDiv.innerHTML = `<span style="color: #666; font-size: 0.9rem;">Pedido finalizado (${p.status_pedido}).</span>`;
         }
 
         // Pagamento posterior: pedido ainda sem pagamento confirmado
-            const blocoPagamento = document.getElementById('modal-pagamento-bloco');
-            const formaPagEl = document.getElementById('modal-pagamento-forma');
-            const btnPagamento = document.getElementById('modal-pagamento-btn');
-            const podePagar = p.status_financeiro === 'PENDENTE' && p.status_pedido !== 'CANCELADO';
+        const blocoPagamento = document.getElementById('modal-pagamento-bloco');
+        const formaPagEl = document.getElementById('modal-pagamento-forma');
+        const btnPagamento = document.getElementById('modal-pagamento-btn');
+        const podePagar = p.status_financeiro === 'PENDENTE' && p.status_pedido !== 'CANCELADO';
 
-            if (blocoPagamento) blocoPagamento.style.display = podePagar ? 'block' : 'none';
-            if (formaPagEl) formaPagEl.value = '';
-            if (btnPagamento) btnPagamento.onclick = () => registrarPagamentoPedido(p.id_pedido, Number(p.valor_total));
+        if (blocoPagamento) blocoPagamento.style.display = podePagar ? 'block' : 'none';
+        if (formaPagEl) formaPagEl.value = '';
+        if (btnPagamento) btnPagamento.onclick = () => registrarPagamentoPedido(p.id_pedido, Number(p.valor_total));
 
         const modal = document.getElementById('modal-detalhes-pedido');
         if (modal) {
@@ -459,6 +482,21 @@ window.addEventListener('click', (event) => {
         fecharModalNovoPedido();
     }
 });
+
+async function confirmarMudancaStatus(idPedido) {
+    const select = document.getElementById('modal-select-status');
+    const novoStatus = select ? select.value : '';
+
+    if (!novoStatus) {
+        return alert('Selecione o novo status do pedido.');
+    }
+
+    if (novoStatus === 'CANCELADO') {
+        return cancelarPedido(idPedido);
+    }
+
+    await atualizarStatus(idPedido, novoStatus);
+}
 
 async function atualizarStatus(idPedido, novoStatus) {
     if (!confirm(`Deseja alterar o status do pedido para ${novoStatus}?`)) return;
@@ -535,14 +573,31 @@ async function cancelarPedido(idPedido) {
         alert(e.message);
     }
 }
+
 // ==========================================
 // CONTROLE DO PAINEL LATERAL DE NOVO PEDIDO
 // ==========================================
+function formatarDateTimeLocal(dateObj) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+}
+
 function abrirModalNovoPedido() {
     itensRascunho = [];
     atualizarListaRascunho();
     const form = document.getElementById('form-novo-pedido');
     if (form) form.reset();
+
+    // Configura data/hora mínima (agora) e sugere +1 hora por padrão
+    const inputDataHora = document.getElementById('novo-datahora');
+    if (inputDataHora) {
+        const agora = new Date();
+        inputDataHora.min = formatarDateTimeLocal(agora);
+
+        const sugestao = new Date(agora.getTime() + 60 * 60 * 1000);
+        inputDataHora.value = formatarDateTimeLocal(sugestao);
+    }
+
     alternarCamposAgendamento();
     alternarCamposPagamento();
     
@@ -571,8 +626,21 @@ function alternarCamposPagamento() {
 function alternarCamposAgendamento() {
     const tipoEl = document.getElementById('novo-tipo');
     const bloco = document.getElementById('bloco-agendamento');
+    const inputDataHora = document.getElementById('novo-datahora');
     if (!tipoEl || !bloco) return;
-    bloco.style.display = tipoEl.value === 'AGENDADO' ? 'block' : 'none';
+
+    const ehAgendado = tipoEl.value === 'AGENDADO';
+    bloco.style.display = ehAgendado ? 'block' : 'none';
+
+    if (ehAgendado && inputDataHora) {
+        const agora = new Date();
+        inputDataHora.min = formatarDateTimeLocal(agora);
+        if (!inputDataHora.value) {
+            const sugestao = new Date(agora.getTime() + 60 * 60 * 1000);
+            inputDataHora.value = formatarDateTimeLocal(sugestao);
+        }
+    }
+
     alternarCampoEndereco();
 }
 
@@ -592,7 +660,6 @@ function alternarCampoEndereco() {
         grupoTaxa.style.display = 'none';
     }
 }
-
 
 async function carregarProdutos() {
     const select = document.getElementById('novo-produto');
@@ -743,6 +810,12 @@ async function salvarNovoPedido(e) {
         const dataHora = document.getElementById('novo-datahora').value;
         if (!dataHora) {
             return alert('Informe a data e horário do agendamento.');
+        }
+
+        // Valida no front-end antes de enviar (com 1 min de tolerância)
+        const dataSelecionada = new Date(dataHora);
+        if (isNaN(dataSelecionada.getTime()) || dataSelecionada.getTime() < Date.now() - 60000) {
+            return alert('Informe uma data e horário futuros para o agendamento.');
         }
 
         const atend = document.getElementById('novo-atendimento').value;
