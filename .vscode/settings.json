@@ -1,0 +1,20 @@
+{
+    "sqltools.connections": [
+        {
+            "mysqlOptions": {
+                "authProtocol": "default",
+                "enableSsl": "Disabled"
+            },
+            "ssh": "Disabled",
+            "previewLimit": 100,
+            "server": "localhost",
+            "port": 3306,
+            "driver": "MySQL",
+            "name": "beeflux",
+            "group": "beeflux",
+            "database": "beeflux",
+            "username": "root",
+            "connectionTimeout": 50
+        }
+    ]
+}

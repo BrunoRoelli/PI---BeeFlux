@@ -20,4 +20,5 @@ export interface FornecedorInput {
   estado?: string | null;
   cep?: string | null;
   complemento?: string | null;
+  produtos_ids?: number[];
 }

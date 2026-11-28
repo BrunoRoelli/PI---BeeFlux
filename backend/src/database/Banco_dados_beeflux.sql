@@ -1032,3 +1032,19 @@ SELECT
     id_retirada,
     NULL
 FROM retiradas;
+
+CREATE TABLE IF NOT EXISTS fornecedor_produto (
+  id_fornecedor INT NOT NULL,
+  id_produto INT NOT NULL,
+  criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_fornecedor, id_produto),
+  CONSTRAINT fk_fp_fornecedor FOREIGN KEY (id_fornecedor) REFERENCES fornecedores(id_fornecedor) ON DELETE CASCADE,
+  CONSTRAINT fk_fp_produto FOREIGN KEY (id_produto) REFERENCES produtos(id_produto) ON DELETE CASCADE
+);
+
+-- Sincroniza vínculos já existentes na coluna id_fornecedor de produtos (se houver)
+INSERT IGNORE INTO fornecedor_produto (id_fornecedor, id_produto)
+SELECT id_fornecedor, id_produto
+  FROM produtos
+ WHERE id_fornecedor IS NOT NULL
+   AND tipo_produto <> 'FEITO';

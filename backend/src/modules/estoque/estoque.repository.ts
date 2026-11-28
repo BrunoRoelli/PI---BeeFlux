@@ -35,7 +35,10 @@ async function sincronizarFornecedorProduto(conn: PoolConnection, idProduto: num
     await conn.execute('DELETE FROM fornecedor_produto WHERE id_produto = ?', [idProduto]);
     if (idFornecedor && idFornecedor > 0) {
       await conn.execute(
-        'INSERT INTO fornecedor_produto (id_fornecedor, id_produto) VALUES (?, ?)',
+        `INSERT INTO fornecedor_produto (id_fornecedor, id_produto, tipo_produto, preco_compra)
+         SELECT ?, id_produto, tipo_produto, COALESCE(preco_produto, 0)
+           FROM produtos
+          WHERE id_produto = ?`,
         [idFornecedor, idProduto]
       );
     }
