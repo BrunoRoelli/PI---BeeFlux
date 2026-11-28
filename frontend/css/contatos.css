@@ -1,173 +1,81 @@
-.card-tabela table {
-    display: table !important;
-    width: 100% !important;
-    table-layout: fixed !important;
-    border-collapse: collapse !important;
+:root {
+    --bg-color: #f8f9fa;
+    --primary-light: #ffe3e9;
+}
+
+/* Início */
+.topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.section-title h1 { font-size: 1.75rem; font-weight: bold; }
+.section-title p { color: var(--cor-corpo-texto); font-size: 1rem; margin-top: 4px; }
+
+/* Filtros e Pesquisa */
+.filter-tags {
+    display: flex;
+    gap: 8px;
+}
+
+/* Tabela Responsiva */
+.card {
+    background-color: var(--bg-color);
+    border: 3px solid var(--pink-escuro);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+    margin-bottom: 2rem;
+}
+
+.card h2 {
+    color: var(--pink-escuro);
+    margin-bottom: 1rem;
+    text-align: center;
+}
+
+.table-responsive {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
     font-size: 0.9rem;
 }
 
-.card-tabela thead {
-    display: table-header-group !important;
-}
-
-.card-tabela tbody {
-    display: table-row-group !important;
-}
-
-.card-tabela tr {
-    display: table-row !important;
-}
-
-.card-tabela thead th {
-    display: table-cell !important;
+th {
     font-weight: 600;
-    padding: 0 12px 14px 12px !important;
+    padding: 12px 10px 14px 10px;
     border-bottom: 1px solid var(--pink-escuro);
-    vertical-align: middle !important;
-    box-sizing: border-box !important;
+    white-space: nowrap;
 }
 
-.card-tabela tbody td {
-    display: table-cell !important;
-    padding: 14px 12px !important;
+td {
+    padding: 14px 10px;
     border-bottom: 1px solid var(--pink-escuro);
-    color: var(--cor-corpo-texto);
-    vertical-align: middle !important;
-    box-sizing: border-box !important;
+    color: var(--text-main);
+    vertical-align: middle;
 }
 
-.card-tabela tbody tr:last-child td { border-bottom: none; }
+tr:last-child td { border-bottom: none; }
 
-.info-name {
+.item-name { font-weight: 600; }
+
+/* Badges de Status */
+.badge {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
     font-weight: 600;
+    display: inline-block;
+    margin-right: 4px;
 }
-
-/* Tabela de Clientes (5 colunas) */
-#section-clients thead th:nth-child(1),
-#section-clients tbody td:nth-child(1) {
-    width: 24% !important;
-    text-align: left !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-#section-clients thead th:nth-child(2),
-#section-clients tbody td:nth-child(2) {
-    width: 22% !important;
-    text-align: left !important;
-}
-
-#section-clients thead th:nth-child(3),
-#section-clients tbody td:nth-child(3) {
-    width: 18% !important;
-    text-align: center !important;
-}
-
-#section-clients thead th:nth-child(4),
-#section-clients tbody td:nth-child(4) {
-    width: 18% !important;
-    text-align: center !important;
-}
-
-#section-clients thead th:nth-child(5),
-#section-clients tbody td:nth-child(5) {
-    width: 18% !important;
-    text-align: center !important;
-}
-
-/* Tabela de Fornecedores (4 colunas: sem Total Gasto) */
-#section-suppliers thead th:nth-child(1),
-#section-suppliers tbody td:nth-child(1) {
-    width: 28% !important;
-    text-align: left !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-#section-suppliers thead th:nth-child(2),
-#section-suppliers tbody td:nth-child(2) {
-    width: 24% !important;
-    text-align: left !important;
-}
-
-#section-suppliers thead th:nth-child(3),
-#section-suppliers tbody td:nth-child(3) {
-    width: 28% !important;
-    text-align: center !important;
-}
-
-#section-suppliers thead th:nth-child(4),
-#section-suppliers tbody td:nth-child(4) {
-    width: 20% !important;
-    text-align: center !important;
-}
-
-/* Tabelas internas dos Modais (Detalhes do Fornecedor, Histórico do Cliente e Catálogo) */
-#history-modal .modal-card,
-#supplier-products-modal .modal-card {
-    max-width: 620px;
-    width: 94%;
-}
-
-#history-modal .table-responsive table,
-#supplier-products-modal .table-responsive table {
-    display: table !important;
-    width: 100% !important;
-    table-layout: fixed !important;
-    border-collapse: collapse !important;
-    margin-top: 8px;
-}
-
-#history-modal .table-responsive thead th,
-#supplier-products-modal .table-responsive thead th {
-    padding: 10px 14px !important;
-    border-bottom: 1px solid var(--pink-escuro);
-    font-weight: 700;
-    color: var(--cor-corpo-texto);
-}
-
-#history-modal .table-responsive tbody td,
-#supplier-products-modal .table-responsive tbody td {
-    padding: 12px 14px !important;
-    border-bottom: 1px solid rgba(216, 138, 152, 0.35);
-    vertical-align: middle !important;
-    word-break: break-word;
-}
-
-#history-modal .table-responsive tbody tr:last-child td,
-#supplier-products-modal .table-responsive tbody tr:last-child td {
-    border-bottom: none;
-}
-
-/* Coluna 1: Produto */
-#history-modal .table-responsive th:nth-child(1),
-#history-modal .table-responsive td:nth-child(1),
-#supplier-products-modal .table-responsive th:nth-child(1),
-#supplier-products-modal .table-responsive td:nth-child(1) {
-    width: 46% !important;
-    text-align: left !important;
-}
-
-/* Coluna 2: Categoria ou Data */
-#history-modal .table-responsive th:nth-child(2),
-#history-modal .table-responsive td:nth-child(2),
-#supplier-products-modal .table-responsive th:nth-child(2),
-#supplier-products-modal .table-responsive td:nth-child(2) {
-    width: 26% !important;
-    text-align: center !important;
-}
-
-/* Coluna 3: Preço Ref. ou Valor */
-#history-modal .table-responsive th:nth-child(3),
-#history-modal .table-responsive td:nth-child(3),
-#supplier-products-modal .table-responsive th:nth-child(3),
-#supplier-products-modal .table-responsive td:nth-child(3) {
-    width: 28% !important;
-    text-align: right !important;
-    white-space: nowrap;
-}
+.badge.success { background-color: #d1fae5; color: var(--successo); }
+.badge.danger { background-color: #fff1f2; color: var(--aviso); }
 
 /* Ações na Tabela */
 .action-icon-btn {
@@ -177,46 +85,43 @@
     height: 34px;
     border-radius: 6px;
     cursor: pointer;
-    color: var(--cor-corpo-texto);
+    color: var(--text-muted);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     transition: all 0.2s;
-    margin: 0 3px;
+    margin-right: 4px;
 }
 
 .action-icon-btn:hover {
     background-color: var(--primary-light);
-    color: var(--pink-escuro);
-    border-color: var(--pink-escuro);
+    color: var(--primary);
+    border-color: var(--primary-light);
 }
 
-/* Responsividade da tabela de contatos */
+/* Responsividade da tabela de estoque: Oculta colunas secundárias no celular */
 @media (max-width: 768px) {
-    #section-clients thead th:nth-child(2),
-    #section-clients tbody td:nth-child(2),
-    #section-clients thead th:nth-child(3),
-    #section-clients tbody td:nth-child(3),
-    #section-clients thead th:nth-child(4),
-    #section-clients tbody td:nth-child(4),
-    #section-suppliers thead th:nth-child(2),
-    #section-suppliers tbody td:nth-child(2),
-    #section-suppliers thead th:nth-child(3),
-    #section-suppliers tbody td:nth-child(3) {
-        display: none !important;
+    .table-card th:nth-child(2),
+    .table-card td:nth-child(2),
+    .table-card th:nth-child(4),
+    .table-card td:nth-child(4),
+    .table-card th:nth-child(5),
+    .table-card td:nth-child(5),
+    .table-card th:nth-child(6),
+    .table-card td:nth-child(6) {
+        display: none;
     }
+}
 
-    #section-clients thead th:nth-child(1),
-    #section-clients tbody td:nth-child(1),
-    #section-suppliers thead th:nth-child(1),
-    #section-suppliers tbody td:nth-child(1) {
-        width: 60% !important;
-    }
-
-    #section-clients thead th:nth-child(5),
-    #section-clients tbody td:nth-child(5),
-    #section-suppliers thead th:nth-child(4),
-    #section-suppliers tbody td:nth-child(4) {
-        width: 40% !important;
-    }
+/* Status de ativação do produto */
+.badge.inactive {
+    background-color: #e5e7eb;
+    color: #4b5563;
+}
+.item-inativo {
+    opacity: 0.68;
+    background-color: #f3f4f6;
+}
+.item-inativo .item-name {
+    text-decoration: line-through;
 }
