@@ -104,6 +104,71 @@
     text-align: center !important;
 }
 
+/* Tabelas internas dos Modais (Detalhes do Fornecedor, Histórico do Cliente e Catálogo) */
+#history-modal .modal-card,
+#supplier-products-modal .modal-card {
+    max-width: 620px;
+    width: 94%;
+}
+
+#history-modal .table-responsive table,
+#supplier-products-modal .table-responsive table {
+    display: table !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    margin-top: 8px;
+}
+
+#history-modal .table-responsive thead th,
+#supplier-products-modal .table-responsive thead th {
+    padding: 10px 14px !important;
+    border-bottom: 1px solid var(--pink-escuro);
+    font-weight: 700;
+    color: var(--cor-corpo-texto);
+}
+
+#history-modal .table-responsive tbody td,
+#supplier-products-modal .table-responsive tbody td {
+    padding: 12px 14px !important;
+    border-bottom: 1px solid rgba(216, 138, 152, 0.35);
+    vertical-align: middle !important;
+    word-break: break-word;
+}
+
+#history-modal .table-responsive tbody tr:last-child td,
+#supplier-products-modal .table-responsive tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Coluna 1: Produto */
+#history-modal .table-responsive th:nth-child(1),
+#history-modal .table-responsive td:nth-child(1),
+#supplier-products-modal .table-responsive th:nth-child(1),
+#supplier-products-modal .table-responsive td:nth-child(1) {
+    width: 46% !important;
+    text-align: left !important;
+}
+
+/* Coluna 2: Categoria ou Data */
+#history-modal .table-responsive th:nth-child(2),
+#history-modal .table-responsive td:nth-child(2),
+#supplier-products-modal .table-responsive th:nth-child(2),
+#supplier-products-modal .table-responsive td:nth-child(2) {
+    width: 26% !important;
+    text-align: center !important;
+}
+
+/* Coluna 3: Preço Ref. ou Valor */
+#history-modal .table-responsive th:nth-child(3),
+#history-modal .table-responsive td:nth-child(3),
+#supplier-products-modal .table-responsive th:nth-child(3),
+#supplier-products-modal .table-responsive td:nth-child(3) {
+    width: 28% !important;
+    text-align: right !important;
+    white-space: nowrap;
+}
+
 /* Ações na Tabela */
 .action-icon-btn {
     background: var(--bg-color);

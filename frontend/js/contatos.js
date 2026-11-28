@@ -1,29 +1,17 @@
 document.addEventListener("DOMContentLoaded", () => {
     const API_BASE = "http://localhost:3000/api";
 
-    let clientesData = [];
-    let fornecedoresData = [];
-    let produtosEstoqueDisponiveis = [];
-    let selectedSupplierProductIds = new Set();
-    let currentViewedSupplier = null;
-
-    // Estado de edição
-    let editingContactId = null;
-    let editingOriginalType = null; // 'cliente' ou 'fornecedor'
-
-    // Tabelas cliente e fornecedor
+    // Elementos do DOM
     const clientsTableBody = document.getElementById("clients-table-body");
     const supplierTableBody = document.getElementById("supplier-table-body");
-
-    // Total cliente e fornecedor
-    const totalClientsCount = document.getElementById("total-clients-count");
-    const totalSuppliersCount = document.getElementById("total-suppliers-count");
-
-    // Pesquisa contato e botões de filtro
     const searchContactInput = document.getElementById("search-contact");
+    const filterButtons = document.querySelectorAll(".filter-btn");
+
+    // Seções e Contadores
     const sectionClients = document.getElementById("section-clients");
     const sectionSuppliers = document.getElementById("section-suppliers");
-    const filterButtons = document.querySelectorAll(".filter-btn");
+    const totalClientsCount = document.getElementById("total-clients-count");
+    const totalSuppliersCount = document.getElementById("total-suppliers-count");
 
     // Modais e Formulários
     const clientModal = document.getElementById("contact-modal");
@@ -31,18 +19,22 @@ document.addEventListener("DOMContentLoaded", () => {
     const closeModalBtn = document.getElementById("close-modal-btn");
     const clientForm = document.getElementById("client-form");
     const contactTypeSelect = document.getElementById("contact-type");
-    const dynamicFieldContainer = document.getElementById("dynamic-field-container");
-    const clientNameInput = document.getElementById("client-name");
-    const clientPhoneInput = document.getElementById("client-phone");
-    const labelClientName = document.getElementById("label-client-name");
 
-    // Elementos de Produtos do Fornecedor no Modal de Cadastro/Edição
+    // Elementos Dinâmicos no Modal
+    const modalTitleElem = document.getElementById("modal-title");
+    const modalDescElem = document.querySelector("#contact-modal .modal-header p");
+    const saveBtnTextElem = document.getElementById("save-btn-text");
+    const labelClientName = document.getElementById("label-client-name");
+    const dynamicFieldContainer = document.getElementById("dynamic-field-container");
+    const clientPhoneInput = document.getElementById("client-phone");
+
+    // Seletor múltiplo de Produtos do Estoque (Fornecedor)
     const supplierProductsGroup = document.getElementById("supplier-products-group");
     const supplierProductSearch = document.getElementById("supplier-product-search");
     const supplierProductsChecklist = document.getElementById("supplier-products-checklist");
     const supplierSelectedCount = document.getElementById("supplier-selected-count");
 
-    // Modal de Consulta de Produtos Fornecidos
+    // Modal de Produtos do Fornecedor (Consulta limpa)
     const supplierProductsModal = document.getElementById("supplier-products-modal");
     const closeSupplierProductsModal = document.getElementById("close-supplier-products-modal");
     const spModalSupplierName = document.getElementById("sp-modal-supplier-name");
@@ -51,25 +43,79 @@ document.addEventListener("DOMContentLoaded", () => {
     const spModalTableBody = document.getElementById("sp-modal-table-body");
     const spModalEditBtn = document.getElementById("sp-modal-edit-btn");
 
-    const modalTitleElem = document.getElementById("modal-title");
-    const modalDescElem = clientModal.querySelector(".modal-header p");
-    const saveBtnTextElem = document.getElementById("save-btn-text");
-
+    // Modal de Histórico / Detalhes
     const historyModal = document.getElementById("history-modal");
     const closeHistoryModal = document.getElementById("close-history-modal");
-
+    const historyBadge = document.getElementById("history-badge");
     const historyClientName = document.getElementById("history-client-name");
     const historyClientPhone = document.getElementById("history-client-phone");
     const historyClientEmail = document.getElementById("history-client-email");
     const historyClientNotes = document.getElementById("history-client-notes");
-    const historyOrdersBody = document.getElementById("history-orders-body");
-    const historyBadge = document.getElementById("history-badge");
     const historySectionTitle = document.getElementById("history-section-title");
     const thCol1 = document.getElementById("th-col-1");
     const thCol2 = document.getElementById("th-col-2");
     const thCol3 = document.getElementById("th-col-3");
+    const historyOrdersBody = document.getElementById("history-orders-body");
 
+    // Estado em memória sincronizado com o banco de dados
+    let clientesData = [];
+    let fornecedoresData = [];
+    let estoqueProdutosData = [];
+    let selectedSupplierProductIds = new Set();
+    let currentViewedSupplier = null;
     let currentFilter = "todos";
+    let editingContactId = null;
+    let editingOriginalType = null;
+
+    function getAuthHeaders() {
+        const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+        const headers = { "Content-Type": "application/json" };
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+        return headers;
+    }
+
+    async function apiRequest(path, options = {}) {
+        const response = await fetch(`${API_BASE}${path}`, {
+            ...options,
+            headers: {
+                ...getAuthHeaders(),
+                ...(options.headers || {})
+            }
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(data.erro || data.mensagem || data.message || `Erro HTTP ${response.status}`);
+        }
+        return data;
+    }
+
+    function formatarMoeda(valor) {
+        return Number(valor || 0).toLocaleString("pt-BR", {
+            style: "currency",
+            currency: "BRL"
+        });
+    }
+
+    function formatarData(dataStr) {
+        if (!dataStr) return "-";
+        const dataObj = new Date(dataStr);
+        if (Number.isNaN(dataObj.getTime())) {
+            const partes = String(dataStr).split("T")[0].split("-");
+            if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
+            return String(dataStr);
+        }
+        return dataObj.toLocaleDateString("pt-BR");
+    }
+
+    function traduzirCategoriaProduto(tipo) {
+        const mapa = {
+            INGREDIENTE: "Ingrediente",
+            REVENDA: "Revenda",
+            FEITO: "Produção Própria"
+        };
+        return mapa[tipo] || tipo || "-";
+    }
 
     function obterDataHojeISO() {
         const hoje = new Date();
@@ -80,138 +126,26 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function aplicarLimiteDataNascimento() {
-        const bdayInput = document.getElementById("client-birthday");
-        if (bdayInput) {
-            bdayInput.max = obterDataHojeISO();
+        const inputNascimento = document.getElementById("client-birthday");
+        if (inputNascimento) {
+            inputNascimento.max = obterDataHojeISO();
         }
     }
 
     function aplicarMascaraTelefone(valor) {
-        let numeros = String(valor || "").replace(/\D/g, "").slice(0, 11);
-        if (numeros.length === 0) return "";
-        if (numeros.length <= 2) return `(${numeros}`;
-        if (numeros.length <= 6) return `(${numeros.slice(0, 2)}) ${numeros.slice(2)}`;
-        if (numeros.length <= 10) {
-            return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 6)}-${numeros.slice(6)}`;
-        }
-        return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 7)}-${numeros.slice(7)}`;
+        const digitos = String(valor || "").replace(/\D/g, "").slice(0, 11);
+        if (digitos.length === 0) return "";
+        if (digitos.length <= 2) return `(${digitos}`;
+        if (digitos.length <= 6) return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
+        if (digitos.length <= 10) return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
+        return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
     }
 
     if (clientPhoneInput) {
-        clientPhoneInput.setAttribute("inputmode", "numeric");
         clientPhoneInput.setAttribute("maxlength", "15");
         clientPhoneInput.addEventListener("input", (e) => {
             e.target.value = aplicarMascaraTelefone(e.target.value);
         });
-    }
-
-    async function atualizarTipoNoModal(type) {
-        const isEditing = editingContactId !== null;
-
-        if (type === "cliente") {
-            if (labelClientName) labelClientName.textContent = "Nome Completo";
-            if (clientNameInput) clientNameInput.placeholder = "Ex: Mariana Silva";
-
-            dynamicFieldContainer.style.display = "flex";
-            dynamicFieldContainer.innerHTML = `
-                <label for="client-birthday">Data de Nascimento</label>
-                <input type="date" id="client-birthday" max="${obterDataHojeISO()}">
-            `;
-            if (supplierProductsGroup) supplierProductsGroup.style.display = "none";
-
-            if (!isEditing) {
-                if (modalTitleElem) modalTitleElem.textContent = "Cadastrar Novo Cliente";
-                if (saveBtnTextElem) saveBtnTextElem.textContent = "Salvar Cliente";
-            }
-            const notesEl = document.getElementById("client-notes");
-            if (notesEl) notesEl.placeholder = "Ex: Intolerante a lactose";
-        } else {
-            if (labelClientName) labelClientName.textContent = "Nome do Fornecedor";
-            if (clientNameInput) clientNameInput.placeholder = "Ex: Distribuidora Doces & Cia";
-            const notesEl = document.getElementById("client-notes");
-            if (notesEl) notesEl.placeholder = "Ex: Entregam 2 dias após o pedido";
-
-            dynamicFieldContainer.innerHTML = "";
-            dynamicFieldContainer.style.display = "none";
-            if (supplierProductsGroup) supplierProductsGroup.style.display = "flex";
-
-            if (!isEditing) {
-                if (modalTitleElem) modalTitleElem.textContent = "Cadastrar Novo Fornecedor";
-                if (saveBtnTextElem) saveBtnTextElem.textContent = "Salvar Fornecedor";
-            }
-
-            await carregarProdutosEstoque();
-            renderSupplierProductsChecklist(supplierProductSearch?.value || "");
-        }
-    }
-
-    function fecharModalContato() {
-        editingContactId = null;
-        editingOriginalType = null;
-        selectedSupplierProductIds = new Set();
-        clientForm.reset();
-        if (supplierProductSearch) supplierProductSearch.value = "";
-        contactTypeSelect.value = "cliente";
-        atualizarTipoNoModal("cliente");
-        if (modalTitleElem) modalTitleElem.textContent = "Cadastrar Novo Cliente";
-        if (modalDescElem) modalDescElem.textContent = "Adicione as informações de clientes ou fornecedores.";
-        if (saveBtnTextElem) saveBtnTextElem.textContent = "Salvar Cliente";
-        clientModal.classList.remove("active");
-    }
-
-    async function apiRequest(endpoint, options = {}) {
-        const response = await fetch(`${API_BASE}${endpoint}`, {
-            headers: {
-                "Content-Type": "application/json",
-                ...(options.headers || {})
-            },
-            ...options
-        });
-
-        const data = await response.json().catch(() => null);
-        if (!response.ok) {
-            throw new Error(data?.mensagem || data?.erro || `Erro HTTP ${response.status}`);
-        }
-        return data;
-    }
-
-    function formatarMoeda(valor) {
-        const num = Number(valor || 0);
-        return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-    }
-
-    function formatarData(dataStr) {
-        if (!dataStr) return "-";
-        const iso = String(dataStr).split("T")[0];
-        const partes = iso.split("-");
-        if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
-        return dataStr;
-    }
-
-    function traduzirCategoriaProduto(tipo) {
-        const t = String(tipo || "").toUpperCase();
-        if (t === "INGREDIENTE") return "Ingrediente";
-        if (t === "REVENDA") return "Revenda";
-        return t || "-";
-    }
-
-    // Carregar produtos do estoque (apenas INGREDIENTE e REVENDA)
-    async function carregarProdutosEstoque() {
-        try {
-            const produtos = await apiRequest("/estoque");
-            produtosEstoqueDisponiveis = (produtos || [])
-                .filter(p => String(p.tipo_produto || "").toUpperCase() !== "FEITO")
-                .map(p => ({
-                    id_produto: Number(p.id_produto),
-                    nome_produto: String(p.nome_produto || ""),
-                    tipo_produto: String(p.tipo_produto || ""),
-                    unidade_medida: String(p.unidade_medida || ""),
-                    preco_produto: Number(p.preco_produto ?? 0)
-                }));
-        } catch (err) {
-            console.warn("Não foi possível carregar produtos do estoque:", err);
-            produtosEstoqueDisponiveis = [];
-        }
     }
 
     function atualizarContadorProdutosSelecionados() {
@@ -220,60 +154,104 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    function renderSupplierProductsChecklist(filtroTexto = "") {
+    function renderSupplierProductsChecklist(termo = "") {
         if (!supplierProductsChecklist) return;
-        const termo = filtroTexto.toLowerCase().trim();
-        const filtrados = produtosEstoqueDisponiveis.filter(p =>
-            p.nome_produto.toLowerCase().includes(termo)
+        const busca = termo.toLowerCase().trim();
+        const filtrados = estoqueProdutosData.filter(p =>
+            p.nome_produto.toLowerCase().includes(busca) ||
+            traduzirCategoriaProduto(p.tipo_produto).toLowerCase().includes(busca)
         );
 
         supplierProductsChecklist.innerHTML = "";
+
         if (filtrados.length === 0) {
-            supplierProductsChecklist.innerHTML = `<span style="font-size: 0.85rem; color: var(--text-muted);">Nenhum produto encontrado no estoque.</span>`;
+            supplierProductsChecklist.innerHTML = `<span style="color: var(--text-muted); font-size: 0.85rem;">Nenhum produto encontrado no estoque.</span>`;
             atualizarContadorProdutosSelecionados();
             return;
         }
 
         filtrados.forEach(prod => {
-            const label = document.createElement("label");
-            label.style.cssText = "display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.9rem; cursor: pointer; padding: 6px 8px; border-radius: 6px; border-bottom: 1px solid #f5e6ec;";
-            const isChecked = selectedSupplierProductIds.has(Number(prod.id_produto));
+            const idProd = Number(prod.id_produto);
+            const checked = selectedSupplierProductIds.has(idProd);
 
-            const spanLeft = document.createElement("span");
-            spanLeft.style.cssText = "display: flex; align-items: center; gap: 8px;";
+            const itemLabel = document.createElement("label");
+            itemLabel.style.cssText = "display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; background: " + (checked ? "var(--primary-light)" : "transparent") + ";";
 
-            const checkbox = document.createElement("input");
-            checkbox.type = "checkbox";
-            checkbox.value = String(prod.id_produto);
-            checkbox.checked = isChecked;
-            checkbox.style.cssText = "width: 16px; height: 16px; margin: 0; cursor: pointer;";
+            itemLabel.innerHTML = `
+                <span style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--cor-corpo-texto);">
+                    <input type="checkbox" value="${idProd}" ${checked ? "checked" : ""} style="width: auto; margin: 0;">
+                    <strong>${prod.nome_produto}</strong>
+                </span>
+                <small style="color: var(--text-muted); font-size: 0.78rem;">${traduzirCategoriaProduto(prod.tipo_produto)} (${prod.unidade_medida})</small>
+            `;
 
-            checkbox.addEventListener("change", () => {
-                const idProd = Number(prod.id_produto);
-                if (checkbox.checked) {
+            const checkbox = itemLabel.querySelector("input[type='checkbox']");
+            checkbox.addEventListener("change", (e) => {
+                if (e.target.checked) {
                     selectedSupplierProductIds.add(idProd);
+                    itemLabel.style.background = "var(--primary-light)";
                 } else {
                     selectedSupplierProductIds.delete(idProd);
+                    itemLabel.style.background = "transparent";
                 }
                 atualizarContadorProdutosSelecionados();
             });
 
-            const nameSpan = document.createElement("span");
-            nameSpan.textContent = prod.nome_produto;
-
-            spanLeft.appendChild(checkbox);
-            spanLeft.appendChild(nameSpan);
-
-            const catSmall = document.createElement("small");
-            catSmall.style.color = "var(--text-muted)";
-            catSmall.textContent = traduzirCategoriaProduto(prod.tipo_produto);
-
-            label.appendChild(spanLeft);
-            label.appendChild(catSmall);
-            supplierProductsChecklist.appendChild(label);
+            supplierProductsChecklist.appendChild(itemLabel);
         });
 
         atualizarContadorProdutosSelecionados();
+    }
+
+    async function carregarProdutosEstoque() {
+        try {
+            const itens = await apiRequest("/estoque");
+            estoqueProdutosData = (Array.isArray(itens) ? itens : []).filter(p => p.tipo_produto !== "FEITO");
+            renderSupplierProductsChecklist(supplierProductSearch ? supplierProductSearch.value : "");
+        } catch (err) {
+            console.error("Erro ao carregar produtos do estoque:", err);
+        }
+    }
+
+    async function atualizarTipoNoModal(tipo) {
+        const isEditing = editingContactId !== null;
+        if (tipo === "fornecedor") {
+            if (modalTitleElem) modalTitleElem.textContent = isEditing ? "Editar Fornecedor" : "Cadastrar Novo Fornecedor";
+            if (saveBtnTextElem) saveBtnTextElem.textContent = isEditing ? "Salvar Alterações" : "Salvar Fornecedor";
+            if (labelClientName) labelClientName.textContent = "Nome do Fornecedor / Empresa";
+            if (dynamicFieldContainer) dynamicFieldContainer.style.display = "none";
+            if (supplierProductsGroup) supplierProductsGroup.style.display = "flex";
+            if (supplierProductSearch) supplierProductSearch.value = "";
+
+            if (estoqueProdutosData.length === 0) {
+                await carregarProdutosEstoque();
+            } else {
+                renderSupplierProductsChecklist("");
+            }
+        } else {
+            if (modalTitleElem) modalTitleElem.textContent = isEditing ? "Editar Cliente" : "Cadastrar Novo Cliente";
+            if (saveBtnTextElem) saveBtnTextElem.textContent = isEditing ? "Salvar Alterações" : "Salvar Cliente";
+            if (labelClientName) labelClientName.textContent = "Nome Completo";
+            if (supplierProductsGroup) supplierProductsGroup.style.display = "none";
+            if (dynamicFieldContainer) {
+                dynamicFieldContainer.style.display = "flex";
+                dynamicFieldContainer.innerHTML = `
+                    <label for="client-birthday" id="dynamic-label">Data de Nascimento</label>
+                    <input type="date" id="client-birthday" max="${obterDataHojeISO()}">
+                `;
+            }
+        }
+    }
+
+    function fecharModalContato() {
+        clientModal.classList.remove("active");
+        editingContactId = null;
+        editingOriginalType = null;
+        selectedSupplierProductIds = new Set();
+        clientForm.reset();
+        contactTypeSelect.value = "cliente";
+        if (modalDescElem) modalDescElem.textContent = "Adicione as informações de clientes ou fornecedores.";
+        atualizarTipoNoModal("cliente");
     }
 
     if (supplierProductSearch) {
@@ -641,7 +619,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (Array.isArray(historicoApi) && historicoApi.length > 0) {
                     historicoApi.forEach(order => {
                         const tr = document.createElement("tr");
-                        const descricao = order.itens || `Pedido #${order.id_pedido || ""}`;
+                        const descricaoBruta = order.itens || `Pedido #${order.id_pedido || ""}`;
+                        const descricao = descricaoBruta.replace(/\((\d+(?:\.\d+)?)\)/g, (_, num) => {
+                            return `(${Number(num).toLocaleString("pt-BR", { maximumFractionDigits: 3 })})`;
+                        });
                         const data = formatarData(order.data_pedido);
                         const valor = formatarMoeda(order.valor_total ?? 0);
 

@@ -145,7 +145,15 @@ export const contatosRepository = {
   async historicoCliente(id: number) {
     const [rows] = await pool.execute(
       `SELECT p.id_pedido, p.data_pedido, p.tipo_pedido, p.status_pedido, p.valor_total,
-              GROUP_CONCAT(CONCAT(pr.nome_produto, ' (', ip.quantidade, ')') ORDER BY pr.nome_produto SEPARATOR ', ') AS itens
+              GROUP_CONCAT(
+                CONCAT(
+                  pr.nome_produto,
+                  ' (',
+                  TRIM(TRAILING '.' FROM TRIM(TRAILING '0' FROM CAST(ip.quantidade AS CHAR))),
+                  ')'
+                )
+                ORDER BY pr.nome_produto SEPARATOR ', '
+              ) AS itens
          FROM pedidos p
          LEFT JOIN item_pedido ip ON ip.id_pedido = p.id_pedido
          LEFT JOIN produtos pr ON pr.id_produto = ip.id_produto
