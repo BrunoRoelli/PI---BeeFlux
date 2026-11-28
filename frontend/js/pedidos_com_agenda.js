@@ -189,6 +189,7 @@ async function filtrarPedidos() {
     renderizarTabela(filtrados);
 }
 
+
 // ==========================================================
 // AGENDA PERSONALIZADA DO BEEFLUX (TEMPO REAL)
 // ==========================================================
