@@ -13,6 +13,9 @@ CREATE DATABASE IF NOT EXISTS beeflux
 
 USE beeflux;
 
+-- Garante a atualização da codificação caso o banco já existisse em um formato antigo (utf8mb3)
+ALTER DATABASE beeflux CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
 
 -- =========================================================
 -- 1. USUARIOS (administrador unico)
@@ -957,8 +960,6 @@ WHERE saldo_atual < estoque_minimo;
 ALTER TABLE clientes 
 ADD COLUMN ativo TINYINT(1) NOT NULL DEFAULT 1;
 
-ALTER TABLE fornecedores 
-ADD COLUMN ativo TINYINT(1) NOT NULL DEFAULT 1;
 
 CREATE VIEW vw_saldo_pedidos AS
 SELECT

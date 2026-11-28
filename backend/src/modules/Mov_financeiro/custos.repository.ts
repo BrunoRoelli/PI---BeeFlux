@@ -51,15 +51,15 @@ export async function obterResumo(de?: string, ate?: string) {
   if (ate) { where.push('data_mov < DATE_ADD(?, INTERVAL 1 DAY)'); params.push(ate); }
 
 const [rows] = await pool.query<RowDataPacket[]>(
-    `SELECT
-       COALESCE(SUM(CASE WHEN tipo COLLATE utf8mb4_general_ci = 'ENTRADA' THEN valor ELSE 0 END), 0) AS total_entradas,
-       COALESCE(SUM(CASE WHEN tipo COLLATE utf8mb4_general_ci = 'SAIDA' THEN valor ELSE 0 END), 0) AS total_saidas,
-       COALESCE(SUM(CASE WHEN tipo COLLATE utf8mb4_general_ci = 'ENTRADA' THEN valor WHEN tipo COLLATE utf8mb4_general_ci = 'SAIDA' THEN -valor ELSE 0 END), 0) AS saldo_periodo,
-       COUNT(*) AS quantidade_movimentacoes
-     FROM vw_movimentacoes_financeiras
-     ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`,
-    params
-  );
+  `SELECT
+     COALESCE(SUM(CASE WHEN tipo = 'ENTRADA' THEN valor ELSE 0 END), 0) AS total_entradas,
+     COALESCE(SUM(CASE WHEN tipo = 'SAIDA' THEN valor ELSE 0 END), 0) AS total_saidas,
+     COALESCE(SUM(CASE WHEN tipo = 'ENTRADA' THEN valor WHEN tipo = 'SAIDA' THEN -valor ELSE 0 END), 0) AS saldo_periodo,
+     COUNT(*) AS quantidade_movimentacoes
+   FROM vw_movimentacoes_financeiras
+   ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`,
+  params
+);
 
   const [despesasPend] = await pool.query<RowDataPacket[]>(
     `SELECT COALESCE(SUM(valor_despesa), 0) AS total_pendente
