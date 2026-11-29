@@ -676,12 +676,6 @@ document.addEventListener("DOMContentLoaded", () => {
         closeSupplierProductsModal.addEventListener("click", () => supplierProductsModal.classList.remove("active"));
     }
 
-    window.addEventListener("click", (e) => {
-        if (e.target === clientModal) fecharModalContato();
-        if (e.target === historyModal) historyModal.classList.remove("active");
-        if (e.target === supplierProductsModal) supplierProductsModal.classList.remove("active");
-    });
-
     clientForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const type = contactTypeSelect.value;
