@@ -866,14 +866,6 @@ document.addEventListener("DOMContentLoaded", () => {
         closeBaixaLoteBtn.addEventListener("click", () => baixaLoteModal.classList.remove("active"));
     }
 
-    window.addEventListener("click", (e) => {
-        if (e.target === batchModal) batchModal.classList.remove("active");
-        if (e.target === itemModal) itemModal.classList.remove("active");
-        if (e.target === infoModal) infoModal.classList.remove("active");
-        if (e.target === editQtyModal) editQtyModal.classList.remove("active");
-        if (e.target === baixaLoteModal) baixaLoteModal.classList.remove("active");
-    });
-
     searchItemInput.addEventListener("input", renderInventory);
     categoryFilterSelect.addEventListener("change", renderInventory);
 

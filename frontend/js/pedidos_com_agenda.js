@@ -471,16 +471,11 @@ function fecharModalDetalhes() {
     }
 }
 
-// Fecha o modal de detalhes ou o painel lateral ao clicar no fundo escuro (overlay)
 window.addEventListener('click', (event) => {
     const modalDetalhes = document.getElementById('modal-detalhes-pedido');
+
     if (event.target === modalDetalhes) {
         fecharModalDetalhes();
-    }
-
-    const painelNovo = document.getElementById('modal-novo-pedido');
-    if (event.target === painelNovo) {
-        fecharModalNovoPedido();
     }
 });
 
@@ -733,22 +728,42 @@ async function carregarClientes() {
 function adicionarItemRascunho() {
     const select = document.getElementById('novo-produto');
     const qtdInput = document.getElementById('novo-qtd');
+
     const idProd = Number(select.value);
     const qtd = Number(qtdInput.value);
 
-    if (!idProd || qtd <= 0) return alert('Selecione um produto e uma quantidade válida.');
+    if (!idProd || !Number.isFinite(qtd) || qtd <= 0) {
+        return alert('Selecione um produto e uma quantidade válida.');
+    }
 
-    const prod = listaProdutosDisponiveis.find(p => p.id_produto === idProd);
-    if (!prod) return;
+    // Busca o produto selecionado no estoque.
+    const prod = listaProdutosDisponiveis.find(
+        p => Number(p.id_produto) === idProd
+    );
 
-    itensRascunho.push({
-        id_produto: idProd,
-        nome: prod.nome_produto,
-        quantidade: qtd
-    });
+    if (!prod) {
+        return alert('Produto não encontrado no estoque.');
+    }
 
+    const itemExistente = itensRascunho.find(
+        item => Number(item.id_produto) === idProd
+    );
+    
+    if (itemExistente) {
+        itemExistente.quantidade += qtd;
+    } else {
+        itensRascunho.push({
+            id_produto: idProd,
+            nome: prod.nome_produto,
+            quantidade: qtd
+        });
+    }
+
+    // Atualiza a lista exibida no modal.
     atualizarListaRascunho();
-    if (qtdInput) qtdInput.value = 1;
+
+    // Reseta a quantidade para 1.
+    qtdInput.value = 1;
 }
 
 function atualizarListaRascunho() {

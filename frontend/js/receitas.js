@@ -363,11 +363,7 @@ document.addEventListener("DOMContentLoaded", () => {
             fechar(el.closest(".modal-overlay"));
         })
     );
-    document.querySelectorAll(".modal-overlay").forEach((overlay) =>
-        overlay.addEventListener("click", (e) => {
-            if (e.target === overlay) fechar(overlay);
-        })
-    );
+    
     document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") document.querySelectorAll(".modal-overlay.active").forEach(fechar);
     });

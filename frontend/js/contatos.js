@@ -495,11 +495,6 @@ document.addEventListener("DOMContentLoaded", () => {
     closeModalBtn.addEventListener("click", fecharModalContato);
     closeHistoryModal.addEventListener("click", () => historyModal.classList.remove("active"));
 
-    window.addEventListener("click", (e) => {
-        if (e.target === clientModal) fecharModalContato();
-        if (e.target === historyModal) historyModal.classList.remove("active");
-    });
-
     // Submissão do Formulário (Criação, Edição e Conversão Cliente <-> Fornecedor)
     clientForm.addEventListener("submit", async (e) => {
         e.preventDefault();
