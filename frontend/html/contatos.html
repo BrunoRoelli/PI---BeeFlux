@@ -56,18 +56,18 @@
             <a href="../index.html"><i class="fa-solid fa-house"></i>Início</a>
             <a href="estoque.html"><i class="fa-solid fa-box-open"></i> Estoque</a>
             <a href="contatos.html"><i class="fa-solid fa-users"></i> Contatos</a>
-            <a href="#"><i class="fa-solid fa-chart-pie"></i> Financeiro</a>
-            <a href="#"><i class="fa-solid fa-book-open"></i> Receitas</a>
-            <a href="#"><i class="fa-solid fa-list-check"></i> Pedidos</a>
+            <a href="financeiro.html"><i class="fa-solid fa-chart-pie"></i> Financeiro</a>
+            <a href="receitas.html"><i class="fa-solid fa-book-open"></i> Receitas</a>
+            <a href="pedidos.html"><i class="fa-solid fa-list-check"></i> Pedidos</a>
         </div>
     </header>
     
     <main>
-<!-- Cabeçalho -->
+        <!-- Cabeçalho -->
         <section class="cabeçalho">
             <div class="titulo">
                 <h1>Seus Contatos <i class="fa-solid fa-users"></i></h1>
-                <p>Informações dos clientes e fornecedores. Acompanhe o histórico de pedidos de cada cliente.</p>
+                <p>Informações dos clientes e fornecedores. Acompanhe o histórico dos clientes e os produtos de cada fornecedor.</p>
             </div>
             <button class="botao-primario" id="open-new-client-modal">
                 <i class="fa-solid fa-user-plus"></i> Novo Contato
@@ -118,7 +118,7 @@
             </div>
         </section>
         
-        <!-- Tabela de Fornecedores -->
+        <!-- Tabela de Fornecedores (sem Total Gasto) -->
         <section class="card card-tabela" id="section-suppliers">
             <h2>Seus fornecedores</h2>
             <div class="table-responsive">
@@ -127,8 +127,7 @@
                         <tr>
                             <th>Fornecedor</th>
                             <th>Telefone / WhatsApp</th>
-                            <th>Produto fornecido</th>
-                            <th>Total Gasto</th>
+                            <th>Produtos fornecidos</th>
                             <th>Ações</th>
                         </tr>
                     </thead>
@@ -139,7 +138,7 @@
             </div>
         </section>
      
-        <!-- Modal de Novo Contato -->
+        <!-- Modal de Novo / Editar Contato -->
         <div class="modal-overlay" id="contact-modal">
             <div class="modal-card">
                 <button class="close-modal" id="close-modal-btn"><i class="fa-solid fa-xmark"></i></button>
@@ -149,8 +148,7 @@
                     <p>Adicione as informações de clientes ou fornecedores.</p>
                 </div>
                 <form id="client-form">
-                    <!-- NOVO: Campo oculto para armazenar o ID do contato em edição -->
-                        <input type="hidden" id="edit-contact-db-id">
+                    <input type="hidden" id="edit-contact-db-id">
                     <div class="input-group">
                         <label for="contact-type">Tipo de Contato</label>
                         <select id="contact-type">
@@ -171,19 +169,23 @@
                         </div>
                         <div class="input-group">
                             <label for="client-email">E-mail</label>
-                            <input type="email" id="client-email" required placeholder="exemplo@gmail.com">
+                            <input type="email" id="client-email" placeholder="exemplo@gmail.com">
                         </div>
-                        <!-- Campo dinâmico: Aniversário (Cliente) ou Produto com Autocomplete (Fornecedor) -->
                         <div class="input-group" id="dynamic-field-container">
                             <label for="client-birthday" id="dynamic-label">Data de Nascimento</label>
-                            <input type="date" id="client-birthday" required>
+                            <input type="date" id="client-birthday">
                         </div>
                     </div>
 
-                    <!-- Datalist para Autopreenchimento de Produtos do Estoque -->
-                    <datalist id="stock-products-datalist">
-                        <!-- Preenchido via JS com os insumos salvos no estoque -->
-                    </datalist>
+                    <!-- Seletor múltiplo de Produtos do Estoque (visível apenas para Fornecedor) -->
+                    <div class="input-group" id="supplier-products-group" style="display: none;">
+                        <label>Produtos Fornecidos (Selecione no Estoque)</label>
+                        <input type="text" id="supplier-product-search" placeholder="Filtrar produtos do estoque..." style="margin-bottom: 8px;">
+                        <div id="supplier-products-checklist" style="max-height: 165px; overflow-y: auto; border: 1px solid var(--pink-escuro); border-radius: 8px; padding: 10px; background: #fff; display: flex; flex-direction: column; gap: 6px;">
+                            <!-- Checkboxes preenchidos via JS -->
+                        </div>
+                        <small id="supplier-selected-count" style="color: var(--cor-corpo-texto); margin-top: 4px;">0 produto(s) selecionado(s)</small>
+                    </div>
 
                     <div class="input-group">
                         <label for="client-notes">Observações / Preferências</label>
@@ -193,6 +195,44 @@
                         <button type="submit" class="botao-primario" id="save-btn-text">Salvar Cliente</button>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        <!-- Modal de Produtos Fornecidos (Consulta limpa) -->
+        <div class="modal-overlay" id="supplier-products-modal">
+            <div class="modal-card">
+                <button class="close-modal" id="close-supplier-products-modal"><i class="fa-solid fa-xmark"></i></button>
+                
+                <div class="modal-header">
+                    <span class="badge-category">Catálogo do Fornecedor</span>
+                    <h2 id="sp-modal-supplier-name">Fornecedor</h2>
+                    <p id="sp-modal-count">0 produto(s) vinculado(s)</p>
+                </div>
+
+                <div class="input-group" style="margin-bottom: 12px;">
+                    <input type="text" id="sp-modal-search" placeholder="Buscar produto fornecido...">
+                </div>
+
+                <div class="table-responsive" style="max-height: 280px; overflow-y: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Produto</th>
+                                <th>Categoria</th>
+                                <th>Preço Ref.</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sp-modal-table-body">
+                            <!-- Preenchido via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="modal-footer" style="margin-top: 16px;">
+                    <button type="button" class="btn-secondary" id="sp-modal-edit-btn">
+                        <i class="fa-solid fa-pen-to-square"></i> Gerenciar Produtos
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -219,8 +259,8 @@
                             <thead>
                                 <tr>
                                     <th id="th-col-1">Produto</th>
-                                    <th>Data</th>
-                                    <th>Valor</th>
+                                    <th id="th-col-2">Data</th>
+                                    <th id="th-col-3">Valor</th>
                                 </tr>
                             </thead>
                             <tbody id="history-orders-body">
@@ -235,17 +275,16 @@
 
     <footer class="footer">
         <div class="container">
-                <div class="redes-sociais">
-                    <div class="secao-sair">
-                        <button id="logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Sair</button>
-                    </div>
+            <div class="redes-sociais">
+                <div class="secao-sair">
+                    <button id="logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Sair</button>
                 </div>
-                <p>&copy; 2026 BeeFlux, todos os direitos reservados</p>
             </div>
+            <p>&copy; 2026 BeeFlux, todos os direitos reservados</p>
+        </div>
     </footer>
 
     <script src="../js/global.js" defer></script>
     <script src="../js/contatos.js" defer></script>
-   
 </body>
 </html>

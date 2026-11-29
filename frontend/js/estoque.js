@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
     const API_BASE = "http://localhost:3000/api";
 
+    // Estado em memória sincronizado com o banco de dados
     let estoqueData = [];
     let lotesData = [];
     let fornecedoresData = [];
@@ -80,8 +81,8 @@ document.addEventListener("DOMContentLoaded", () => {
                         <select id="baixa-lote-select" required></select>
                     </div>
                     <div class="input-group">
-                        <label for="baixa-qtd">Quantidade a Retirar</label>
-                        <input type="number" id="baixa-qtd" step="any" min="0.1" required placeholder="Ex: 2">
+                        <label for="baixa-qtd">Quantidade a Retirar (un)</label>
+                        <input type="number" id="baixa-qtd" step="1" min="1" required placeholder="Ex: 2">
                     </div>
                     <div class="modal-footer">
                         <button type="submit" class="botao-primario">Confirmar Retirada</button>
@@ -136,7 +137,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const isFeito = itemCategorySelect.value === "feito";
         const isEdicao = Boolean(editItemDbIdInput.value);
 
-        // Oculta completamente o campo de fornecedor quando for FEITO (Produzido)
         if (supplierGroup) {
             supplierGroup.style.display = isFeito ? "none" : "flex";
             if (isFeito && itemSupplierSelect) {
@@ -155,7 +155,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function carregarDadosDoBanco() {
         try {
-            // 1. Busca todos os produtos do estoque no MySQL
             const produtosApi = await apiRequest("/estoque?incluir_inativos=true");
 
             estoqueData = produtosApi.map(p => ({
@@ -171,7 +170,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 fornecedorId: p.id_fornecedor ? Number(p.id_fornecedor) : null
             }));
 
-            // 2. Busca os lotes de cada produto (exceto FEITO que não usa lotes)
             const promessasLotes = estoqueData.map(item =>
                 item.tipoOriginal === "FEITO"
                     ? Promise.resolve([])
@@ -188,7 +186,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 quantidade: Number(l.quantidade_atual ?? l.quantidade ?? 0)
             }));
 
-            // 3. Busca fornecedores na rota real do módulo Contatos (/api/contatos/fornecedores)
             try {
                 const fornecedoresApi = await apiRequest("/contatos/fornecedores");
                 fornecedoresData = (Array.isArray(fornecedoresApi) ? fornecedoresApi : [])
@@ -212,11 +209,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    function obterPasso(unidade) {
-        if (!unidade) return 1;
-        const u = unidade.toLowerCase().trim();
-        if (u === "kg" || u === "litros" || u === "l") return 0.5;
-        if (u === "g" || u === "ml") return 50;
+    function obterPasso() {
         return 1;
     }
 
@@ -310,7 +303,7 @@ document.addEventListener("DOMContentLoaded", () => {
         lowStockCount.textContent = countLow;
 
         if (filtered.length === 0) {
-            tableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--cor-corpo-texto); padding: 25px;">Nenhum insumo encontrado.</td></tr>`;
+            tableBody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--cor-corpo-texto); padding: 25px;">Nenhum insumo encontrado.</td></tr>`;
             return;
         }
 
@@ -324,18 +317,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 <td><span class="item-name">${item.nome}</span></td>
                 <td style="text-transform: capitalize;">${item.categoria}</td>
                 <td>R$ ${item.preco.toFixed(2).replace(".", ",")}</td>
+                <td>${item.unidade}</td>
                 <td style="white-space: nowrap;">
                     <button class="action-icon-btn remove-qty-btn" title="Diminuir quantidade" data-id="${item.id}">
                         <i class="fa-solid fa-minus"></i>
                     </button>
                     <strong class="edit-qty-direct" title="Clique para alterar a quantidade exata" data-id="${item.id}" style="margin: 0 8px; font-size: 0.95rem; cursor: pointer; text-decoration: underline dotted; color: var(--pink-escuro);">
-                        ${item.quantidade} ${item.unidade}
+                        ${item.quantidade} un
                     </strong>
                     <button class="action-icon-btn add-qty-btn" title="Aumentar quantidade" data-id="${item.id}">
                         <i class="fa-solid fa-plus"></i>
                     </button>
                 </td>
-                <td>${item.minimo} ${item.unidade}</td>
+                <td>${item.minimo} un</td>
                 <td>
                     <span class="badge ${item.ativo ? "success" : "inactive"}">${item.ativo ? "Ativo" : "Inativo"}</span>
                     ${item.ativo ? `<span class="badge ${badgeClass}">${badgeText}</span>` : ""}
@@ -366,7 +360,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const item = estoqueData.find(i => i.id === id);
                 if (!item) return;
 
-                const passo = obterPasso(item.unidade);
+                const passo = obterPasso();
 
                 if (item.tipoOriginal === "FEITO") {
                     try {
@@ -418,7 +412,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (!item) return;
 
                 if (item.tipoOriginal === "FEITO") {
-                    const passo = obterPasso(item.unidade);
+                    const passo = obterPasso();
                     const novoSaldo = Math.max(0, Math.round((item.quantidade - passo) * 1000) / 1000);
                     try {
                         await apiRequest(`/estoque/feitos/${item.id}/saldo`, {
@@ -448,11 +442,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 lotesDisponiveis.forEach(lote => {
                     const opt = document.createElement("option");
                     opt.value = lote.id;
-                    opt.textContent = `${lote.codigoLote} | Validade: ${formatarData(lote.dataValidade)} (Disponível: ${lote.quantidade})`;
+                    opt.textContent = `${lote.codigoLote} | Validade: ${formatarData(lote.dataValidade)} (Disponível: ${lote.quantidade} un)`;
                     baixaLoteSelect.appendChild(opt);
                 });
 
-                baixaQtdInput.value = obterPasso(item.unidade);
+                baixaQtdInput.value = obterPasso();
                 baixaLoteModal.classList.add("active");
             });
         });
@@ -503,7 +497,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 editItemIdInput.value = item.id;
                 editModalItemName.textContent = item.nome;
-                editItemUnitLabel.textContent = item.unidade;
+                editItemUnitLabel.textContent = "un";
                 editItemQtyInput.value = item.quantidade;
 
                 editQtyModal.classList.add("active");
@@ -549,7 +543,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!lote) return;
             if (qtdRetirada > lote.quantidade) {
-                alert(`A quantidade informada excede o saldo deste lote (${lote.quantidade}).`);
+                alert(`A quantidade informada excede o saldo deste lote (${lote.quantidade} un).`);
                 return;
             }
 
@@ -612,7 +606,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     const novoSaldoLotePrincipal = Math.round((novaQuantidade - saldoOutrosLotes) * 1000) / 1000;
 
                     if (novoSaldoLotePrincipal < 0) {
-                        alert(`A quantidade total não pode ser menor que o saldo dos outros lotes (${saldoOutrosLotes}).`);
+                        alert(`A quantidade total não pode ser menor que o saldo dos outros lotes (${saldoOutrosLotes} un).`);
                         return;
                     }
 
@@ -657,8 +651,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const isFeito = item.tipoOriginal === "FEITO";
 
         infoItemName.textContent = item.nome;
-        infoItemQty.textContent = `${item.quantidade} ${item.unidade}`;
-        infoItemMin.textContent = `${item.minimo} ${item.unidade}`;
+        infoItemQty.textContent = `${item.quantidade} un (${item.unidade})`;
+        infoItemMin.textContent = `${item.minimo} un`;
 
         if (infoSupplierRow) {
             infoSupplierRow.style.display = isFeito ? "none" : "block";
@@ -679,7 +673,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 tr.innerHTML = `
                     <td>${lote.codigoLote}</td>
                     <td>${formatarData(lote.dataValidade)}</td>
-                    <td><strong>${lote.quantidade}</strong></td>
+                    <td><strong>${lote.quantidade} un</strong></td>
                 `;
                 infoItemLotsBody.appendChild(tr);
             });
@@ -770,7 +764,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             if (editId) {
-                // Atualizar item existente (PUT /api/estoque/produtos/:id)
                 await apiRequest(`/estoque/produtos/${editId}`, {
                     method: "PUT",
                     body: JSON.stringify({
@@ -785,7 +778,6 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
                 const tipoNovoProduto = mapearTipoParaApi(categoriaFront);
 
-                // Cadastrar novo item (POST /api/estoque/produtos)
                 const criado = await apiRequest("/estoque/produtos", {
                     method: "POST",
                     body: JSON.stringify({
