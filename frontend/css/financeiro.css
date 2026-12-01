@@ -73,3 +73,70 @@ input[type="date"] ,#filtro-despesa-status,#filtro-mov-tipo {
 input[type="date"]:focus,#filtro-despesa-status:focus,#filtro-mov-tipo:focus {
     border-color: var(--Black);
 }
+
+/* ========================================================== */
+/* ESTILIZAÇÃO DE TABELAS (TABELA RESPONSIVA)                 */
+/* ========================================================== */
+
+.tabela-responsiva {
+    width: 100%;
+    overflow-x: auto;
+    background-color: #ffffff;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    margin-top: 16px;
+}
+
+.tabela-responsiva table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 800px; /* Impede que as colunas sejam espremidas em telas pequenas */
+}
+
+.tabela-responsiva th, 
+.tabela-responsiva td {
+    padding: 14px 16px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+    color: #334155;
+    font-size: 0.95rem;
+    vertical-align: middle;
+}
+
+.tabela-responsiva th {
+    background-color: #f8fafc;
+    font-weight: 600;
+    color: #475569;
+    white-space: nowrap; /* Evita que títulos de colunas quebrem de linha */
+}
+
+.tabela-responsiva tbody tr {
+    transition: background-color 0.2s ease;
+}
+
+/* Efeito visual ao passar o mouse na linha */
+.tabela-responsiva tbody tr:hover {
+    background-color: #f1f5f9;
+}
+
+/* Remove a borda da última linha para encaixe perfeito no container */
+.tabela-responsiva tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Ajuste para botões dentro da tabela ficarem bem alinhados */
+.btn-acao-tabela {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px;
+    margin-left: 4px;
+    border-radius: 4px;
+    transition: background 0.2s;
+    font-size: 1rem;
+    color: #64748b;
+}
+
+.btn-acao-tabela:hover {
+    background-color: #e2e8f0;
+}
