@@ -337,6 +337,27 @@
             </form>
         </div>
     </div>
+    <!-- MODAL DE CONFIRMAÇÃO DINÂMICO -->
+    <div class="modal-overlay" id="modal-confirmacao">
+        <div class="modal-card modal-sm">
+            <div class="modal-header">
+                <i class="fa-solid fa-triangle-exclamation icone-alerta"></i>
+                <h2 id="modal-confirm-titulo">Confirmação</h2>
+            </div>
+            <div class="modal-body">
+                <p id="modal-confirm-mensagem">Tem certeza que deseja realizar esta ação?</p>
+                
+                <!-- Barra de Carregamento -->
+                <div class="linha-progresso-container hidden" id="modal-confirm-progresso">
+                    <div class="linha-progresso"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" id="btn-confirm-cancelar">Cancelar</button>
+                <button type="button" class="botao-primario btn-danger" id="btn-confirm-acao">Confirmar</button>
+            </div>
+        </div>
+    </div>
 
     <script src="../js/global.js" defer></script>
     <script src="../js/financeiro.js" defer></script>

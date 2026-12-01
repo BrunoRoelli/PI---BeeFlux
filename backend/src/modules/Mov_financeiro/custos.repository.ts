@@ -188,3 +188,11 @@ export async function excluirRetirada(idRetirada: number) {
   );
   return result.affectedRows;
 }
+export async function excluirPagamentoVenda(idReferencia: number) {
+  // ATENÇÃO: Substitui "pagamentos" e "id_pagamento" pelo nome real da tua tabela no MySQL!
+  const [result] = await pool.execute<ResultSetHeader>(
+    `DELETE FROM pagamentos WHERE id_pagamento = ?`,
+    [idReferencia]
+  );
+  return result.affectedRows;
+}

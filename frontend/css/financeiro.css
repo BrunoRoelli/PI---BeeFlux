@@ -140,3 +140,63 @@ input[type="date"]:focus,#filtro-despesa-status:focus,#filtro-mov-tipo:focus {
 .btn-acao-tabela:hover {
     background-color: #e2e8f0;
 }
+/* ========================================================== */
+/* MODAL DE CONFIRMAÇÃO (CUSTOM ALERT)                        */
+/* ========================================================== */
+.modal-sm {
+    max-width: 400px;
+    text-align: center;
+}
+.modal-sm .modal-header {
+    border-bottom: none;
+    flex-direction: column;
+    padding-bottom: 0;
+}
+.icone-alerta {
+    font-size: 3.5rem;
+    color: var(--pink-escuro, #be123c);
+    margin-bottom: 12px;
+}
+.modal-sm .modal-body {
+    padding: 16px 24px 24px 24px;
+    color: var(--cor-corpo-texto);
+    line-height: 1.5;
+}
+.modal-sm .modal-footer {
+    justify-content: center;
+    border-top: none;
+    padding-top: 0;
+    gap: 16px;
+}
+.btn-danger {
+    background-color: var(--pink-escuro, #be123c);
+}
+
+/* LINHA DE CARREGAMENTO (LOADING BAR) */
+.linha-progresso-container {
+    width: 80%;
+    height: 6px;
+    background-color: #f1f5f9;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 24px auto 0 auto;
+    position: relative;
+}
+.linha-progresso-container.hidden {
+    display: none;
+}
+.linha-progresso {
+    position: absolute;
+    top: 0;
+    left: -50%;
+    width: 50%;
+    height: 100%;
+    background-color: var(--pink-escuro, #be123c);
+    border-radius: 4px;
+    animation: loading-bar 1s infinite linear;
+}
+
+@keyframes loading-bar {
+    0% { left: -50%; }
+    100% { left: 100%; }
+}

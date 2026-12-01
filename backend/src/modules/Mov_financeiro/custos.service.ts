@@ -120,7 +120,11 @@ export async function removerMovimentacao(id: number, origem: string) {
     case 'RETIRADA':
       afetadas = await repo.excluirRetirada(id);
       break;
+    case 'PAGAMENTO':  // <--- ADICIONA ESTE CASO
+      afetadas = await repo.excluirPagamentoVenda(id);
+      break;
     default:
+      // Se não for tratado pelo backend, é lançado este erro
       throw new Error(`Exclusão não suportada para a origem: ${origem}`);
   }
 

@@ -1,4 +1,7 @@
-
+// ==========================================================
+// BEEFLUX - FRONT-END DO MÓDULO FINANCEIRO
+// INTEGRAÇÃO COMPLETA: REQUISITOS ATENDIDOS
+// ==========================================================
 
 const API_FINANCEIRO_URL = 'http://localhost:3000/api/financeiro';
 
@@ -10,6 +13,55 @@ let retiradasAtuais = [];
 // ==========================================================
 // UTILITÁRIOS: TOAST NOTIFICATIONS E LOADERS
 // ==========================================================
+// UTILITÁRIO: MODAL DE CONFIRMAÇÃO DINÂMICO
+function confirmarAcao(titulo, mensagem, textoBotao = 'Confirmar') {
+    return new Promise((resolve) => {
+        const modal = document.getElementById('modal-confirmacao');
+        const tituloEl = document.getElementById('modal-confirm-titulo');
+        const msgEl = document.getElementById('modal-confirm-mensagem');
+        const btnAcao = document.getElementById('btn-confirm-acao');
+        const btnCancelar = document.getElementById('btn-confirm-cancelar');
+        const progressoEl = document.getElementById('modal-confirm-progresso');
+
+        // Resetar estado visual do modal
+        progressoEl.classList.add('hidden');
+        btnAcao.disabled = false;
+        btnCancelar.disabled = false;
+        btnAcao.innerHTML = textoBotao;
+        
+        tituloEl.innerHTML = titulo;
+        msgEl.innerHTML = mensagem; // Aceita HTML como <br> e <strong>
+
+        modal.classList.add('active');
+
+        // Lógica de fecho e resolução
+        const fecharModal = () => {
+            modal.classList.remove('active');
+            btnAcao.removeEventListener('click', onConfirm);
+            btnCancelar.removeEventListener('click', onCancel);
+        };
+
+        const onConfirm = () => {
+            // Ativa o estado de "carregando"
+            btnAcao.disabled = true;
+            btnCancelar.disabled = true;
+            btnAcao.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Excluindo...';
+            progressoEl.classList.remove('hidden');
+            
+            // Resolve, mas o modal só fecha depois da API responder (função fecharModal exportada)
+            resolve({ confirmado: true, fechar: fecharModal });
+        };
+
+        const onCancel = () => {
+            fecharModal();
+            resolve({ confirmado: false, fechar: fecharModal });
+        };
+
+        btnAcao.addEventListener('click', onConfirm);
+        btnCancelar.addEventListener('click', onCancel);
+    });
+}
+
 function mostrarNotificacao(mensagem, tipo = 'success') {
     const container = document.getElementById('toast-container');
     if (!container) return alert(mensagem);
@@ -155,10 +207,12 @@ function renderizarGraficos(entradas, saidas) {
     });
 }
 
-
+// ==========================================================
+// 2. MOVIMENTAÇÕES (FLUXO GERAL)
+// ==========================================================
 async function carregarMovimentacoes() {
     const tbody = document.getElementById('tabela-movimentacoes-body');
-    tbody.innerHTML = getEstadoCarregamento(7); // Aumentado para 7 colunas
+    tbody.innerHTML = getEstadoCarregamento(7); 
 
     const de = document.getElementById('filtro-mov-de').value;
     const ate = document.getElementById('filtro-mov-ate').value;
@@ -177,7 +231,7 @@ async function carregarMovimentacoes() {
         const lista = await res.json();
 
         if (lista.length === 0) {
-            tbody.innerHTML = getEstadoVazio(7, 'Nenhuma movimentação encontrada para o período/filtro.', 'fa-money-bill-transfer'); // Aumentado para 7
+            tbody.innerHTML = getEstadoVazio(7, 'Nenhuma movimentação encontrada para o período/filtro.', 'fa-money-bill-transfer'); 
             return;
         }
 
@@ -210,7 +264,13 @@ async function carregarMovimentacoes() {
 }
 
 async function excluirMovimentacao(idReferencia, origem) {
-    if (!confirm(`Deseja EXCLUIR DEFINITIVAMENTE esta movimentação de origem "${origem}"?\nO saldo será recalculado imediatamente.`)) return;
+    const dialog = await confirmarAcao(
+        'Excluir Movimentação', 
+        `Deseja EXCLUIR DEFINITIVAMENTE esta movimentação de origem "<b>${origem}</b>"?<br><br><small>O saldo será recalculado imediatamente.</small>`,
+        '<i class="fa-solid fa-trash"></i> Excluir Definitivamente'
+    );
+
+    if (!dialog.confirmado) return;
     
     try {
         const res = await fetch(`${API_FINANCEIRO_URL}/movimentacoes/${idReferencia}?origem=${origem}`, { method: 'DELETE' });
@@ -223,9 +283,14 @@ async function excluirMovimentacao(idReferencia, origem) {
         carregarResumoDashboard();
     } catch (err) { 
         mostrarNotificacao(err.message, 'error'); 
+    } finally {
+        dialog.fechar();
     }
 }
 
+// ==========================================================
+// 3. DESPESAS OPERACIONAIS
+// ==========================================================
 async function carregarDespesas() {
     const tbody = document.getElementById('tabela-despesas-body');
     tbody.innerHTML = getEstadoCarregamento(7);
@@ -354,7 +419,13 @@ async function marcarComoPaga(id) {
 }
 
 async function excluirDespesa(id) {
-    if (!confirm('Deseja realmente EXCLUIR permanentemente esta despesa pendente?')) return;
+    const dialog = await confirmarAcao(
+        'Excluir Despesa', 
+        `Deseja realmente EXCLUIR permanentemente esta despesa pendente?`,
+        '<i class="fa-solid fa-trash"></i> Excluir Despesa'
+    );
+
+    if (!dialog.confirmado) return;
     
     try {
         const res = await fetch(`${API_FINANCEIRO_URL}/despesas/${id}`, { method: 'DELETE' });
@@ -366,9 +437,15 @@ async function excluirDespesa(id) {
         carregarResumoDashboard();
     } catch (err) { 
         mostrarNotificacao(err.message, 'error'); 
+    } finally {
+        dialog.fechar();
     }
 }
 
+
+// ==========================================================
+// 4. RETIRADAS DO PROPRIETÁRIO
+// ==========================================================
 async function carregarRetiradas() {
     const tbody = document.getElementById('tabela-retiradas-body');
     tbody.innerHTML = getEstadoCarregamento(6);
@@ -407,22 +484,27 @@ async function carregarRetiradas() {
 }
 
 async function excluirRetiradaDaLista(idRetirada) {
-    if (!confirm('Deseja realmente EXCLUIR permanentemente esta retirada?\nO saldo será recalculado imediatamente.')) return;
+    const dialog = await confirmarAcao(
+        'Excluir Retirada', 
+        `Deseja realmente EXCLUIR permanentemente esta retirada?<br><br><small>O saldo será recalculado imediatamente.</small>`,
+        '<i class="fa-solid fa-trash"></i> Excluir Retirada'
+    );
+
+    if (!dialog.confirmado) return;
     
     try {
-        // Aproveitamos a mesma rota do backend criada no passo anterior
         const res = await fetch(`${API_FINANCEIRO_URL}/movimentacoes/${idRetirada}?origem=RETIRADA`, { method: 'DELETE' });
         const dados = await res.json();
         
         if (!res.ok) throw new Error(dados.mensagem || 'Erro ao excluir a retirada.');
         
         mostrarNotificacao('Retirada excluída com sucesso.', 'info');
-        
-        // Atualizamos as retiradas e os totais
         carregarRetiradas();
         carregarResumoDashboard();
     } catch (err) { 
         mostrarNotificacao(err.message, 'error'); 
+    } finally {
+        dialog.fechar();
     }
 }
 
