@@ -1,3 +1,6 @@
+.topo {
+    margin-bottom: 1rem ;
+}          
         .barra-acoes {
             display: flex;
             justify-content: space-between;
