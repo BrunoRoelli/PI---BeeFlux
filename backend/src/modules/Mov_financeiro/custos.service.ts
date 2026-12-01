@@ -108,3 +108,22 @@ export async function cadastrarRetirada(dados: CriarRetiradaInput) {
 export async function consultarRetiradas() {
   return repo.listarRetiradas();
 }
+export async function removerMovimentacao(id: number, origem: string) {
+  if (!Number.isInteger(id) || id <= 0) throw new Error('ID inválido.');
+
+  let afetadas = 0;
+  
+  switch (origem) {
+    case 'DESPESA':
+      afetadas = await repo.excluirDespesaFisica(id);
+      break;
+    case 'RETIRADA':
+      afetadas = await repo.excluirRetirada(id);
+      break;
+    default:
+      throw new Error(`Exclusão não suportada para a origem: ${origem}`);
+  }
+
+  if (!afetadas) throw new Error('Movimentação não encontrada.');
+  return { mensagem: 'Movimentação excluída com sucesso.' };
+}

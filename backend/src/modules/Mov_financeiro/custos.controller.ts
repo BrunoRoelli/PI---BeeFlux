@@ -96,9 +96,22 @@ async editarDespesa(req: Request, res: Response, next: NextFunction) {
     } catch (err) { next(err); }
   },
 
-  async listarRetiradas(req: Request, res: Response, next: NextFunction) {
+async listarRetiradas(req: Request, res: Response, next: NextFunction) {
     try {
       res.json(await service.consultarRetiradas());
     } catch (err) { next(err); }
+  }, // <--- COLOQUE ESTA VÍRGULA AQUI
+
+  // COLE A PARTIR DAQUI
+  async excluirMovimentacao(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = Number(req.params.id);
+      const origem = typeof req.query.origem === 'string' ? req.query.origem : '';
+
+      if (!origem) return res.status(400).json({ mensagem: 'A origem da movimentação é obrigatória.' });
+
+      res.json(await service.removerMovimentacao(id, origem));
+    } catch (err) { next(err); }
   }
-};
+}; // <--- ESTE É O FECHAMENTO DO ARQUIVO
+

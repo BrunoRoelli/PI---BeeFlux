@@ -172,3 +172,19 @@ export async function listarRetiradas() {
   );
   return rows.map(row => ({ ...row, valor_retirada: Number(row.valor_retirada) }));
 }
+
+export async function excluirDespesaFisica(idDespesa: number) {
+  const [result] = await pool.execute<ResultSetHeader>(
+    `DELETE FROM despesas WHERE id_despesa = ?`,
+    [idDespesa]
+  );
+  return result.affectedRows;
+}
+
+export async function excluirRetirada(idRetirada: number) {
+  const [result] = await pool.execute<ResultSetHeader>(
+    `DELETE FROM retiradas WHERE id_retirada = ?`,
+    [idRetirada]
+  );
+  return result.affectedRows;
+}

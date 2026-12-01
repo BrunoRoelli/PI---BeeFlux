@@ -1,7 +1,4 @@
-// ==========================================================
-// BEEFLUX - FRONT-END DO MÓDULO FINANCEIRO
-// INTEGRAÇÃO COMPLETA: REQUISITOS ATENDIDOS
-// ==========================================================
+
 
 const API_FINANCEIRO_URL = 'http://localhost:3000/api/financeiro';
 
@@ -158,12 +155,10 @@ function renderizarGraficos(entradas, saidas) {
     });
 }
 
-// ==========================================================
-// 2. MOVIMENTAÇÕES (FLUXO GERAL)
-// ==========================================================
+
 async function carregarMovimentacoes() {
     const tbody = document.getElementById('tabela-movimentacoes-body');
-    tbody.innerHTML = getEstadoCarregamento(6);
+    tbody.innerHTML = getEstadoCarregamento(7); // Aumentado para 7 colunas
 
     const de = document.getElementById('filtro-mov-de').value;
     const ate = document.getElementById('filtro-mov-ate').value;
@@ -182,7 +177,7 @@ async function carregarMovimentacoes() {
         const lista = await res.json();
 
         if (lista.length === 0) {
-            tbody.innerHTML = getEstadoVazio(6, 'Nenhuma movimentação encontrada para o período/filtro.', 'fa-money-bill-transfer');
+            tbody.innerHTML = getEstadoVazio(7, 'Nenhuma movimentação encontrada para o período/filtro.', 'fa-money-bill-transfer'); // Aumentado para 7
             return;
         }
 
@@ -202,16 +197,35 @@ async function carregarMovimentacoes() {
                 <td>${origemNome}</td>
                 <td><strong>R$ ${Number(m.valor).toFixed(2)}</strong></td>
                 <td>${refTexto}</td>
+                <td style="text-align: right;">
+                    <button class="btn-acao-tabela" onclick="excluirMovimentacao(${m.id_referencia}, '${m.origem}')" title="Excluir Definitivamente">
+                        <i class="fa-solid fa-trash" style="color: red;"></i>
+                    </button>
+                </td>
             </tr>
         `}).join('');
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:red;"><i class="fa-solid fa-triangle-exclamation"></i> ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:red;"><i class="fa-solid fa-triangle-exclamation"></i> ${e.message}</td></tr>`;
     }
 }
 
-// ==========================================================
-// 3. DESPESAS OPERACIONAIS
-// ==========================================================
+async function excluirMovimentacao(idReferencia, origem) {
+    if (!confirm(`Deseja EXCLUIR DEFINITIVAMENTE esta movimentação de origem "${origem}"?\nO saldo será recalculado imediatamente.`)) return;
+    
+    try {
+        const res = await fetch(`${API_FINANCEIRO_URL}/movimentacoes/${idReferencia}?origem=${origem}`, { method: 'DELETE' });
+        const dados = await res.json();
+        
+        if (!res.ok) throw new Error(dados.mensagem || 'Erro ao excluir a movimentação.');
+        
+        mostrarNotificacao('Movimentação apagada com sucesso.', 'info');
+        carregarMovimentacoes();
+        carregarResumoDashboard();
+    } catch (err) { 
+        mostrarNotificacao(err.message, 'error'); 
+    }
+}
+
 async function carregarDespesas() {
     const tbody = document.getElementById('tabela-despesas-body');
     tbody.innerHTML = getEstadoCarregamento(7);
@@ -355,9 +369,6 @@ async function excluirDespesa(id) {
     }
 }
 
-// ==========================================================
-// 4. RETIRADAS DO PROPRIETÁRIO
-// ==========================================================
 async function carregarRetiradas() {
     const tbody = document.getElementById('tabela-retiradas-body');
     tbody.innerHTML = getEstadoCarregamento(6);
@@ -381,12 +392,37 @@ async function carregarRetiradas() {
                 <td>${new Date(r.data_retirada).toLocaleString('pt-BR')}</td>
                 <td><strong style="color: #be123c;">- R$ ${Number(r.valor_retirada).toFixed(2)}</strong></td>
                 <td style="text-align: right;">
-                    <button class="btn-acao-tabela" onclick="imprimirTemplateRetirada(${r.id_retirada})" title="Imprimir Comprovante"><i class="fa-solid fa-print"></i></button>
+                    <button class="btn-acao-tabela" onclick="imprimirTemplateRetirada(${r.id_retirada})" title="Imprimir Comprovante">
+                        <i class="fa-solid fa-print"></i>
+                    </button>
+                    <button class="btn-acao-tabela" onclick="excluirRetiradaDaLista(${r.id_retirada})" title="Excluir Retirada">
+                        <i class="fa-solid fa-trash" style="color: red;"></i>
+                    </button>
                 </td>
             </tr>
         `).join('');
     } catch (e) {
         tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:red;"><i class="fa-solid fa-triangle-exclamation"></i> ${e.message}</td></tr>`;
+    }
+}
+
+async function excluirRetiradaDaLista(idRetirada) {
+    if (!confirm('Deseja realmente EXCLUIR permanentemente esta retirada?\nO saldo será recalculado imediatamente.')) return;
+    
+    try {
+        // Aproveitamos a mesma rota do backend criada no passo anterior
+        const res = await fetch(`${API_FINANCEIRO_URL}/movimentacoes/${idRetirada}?origem=RETIRADA`, { method: 'DELETE' });
+        const dados = await res.json();
+        
+        if (!res.ok) throw new Error(dados.mensagem || 'Erro ao excluir a retirada.');
+        
+        mostrarNotificacao('Retirada excluída com sucesso.', 'info');
+        
+        // Atualizamos as retiradas e os totais
+        carregarRetiradas();
+        carregarResumoDashboard();
+    } catch (err) { 
+        mostrarNotificacao(err.message, 'error'); 
     }
 }
 
