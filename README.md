@@ -1,191 +1,343 @@
-# BeeFlux
+ # 🐝 BeeFlux
 
-O **BeeFlux** é um sistema web para gerenciamento de confeitarias, desenvolvido como projeto acadêmico do curso de **Análise e Desenvolvimento de Sistemas (ADS)**.
+O **BeeFlux** é um sistema web para gerenciamento de confeitarias, desenvolvido como projeto acadêmico (PI) do curso de **Análise e Desenvolvimento de Sistemas (ADS)**.
 
-O sistema tem como objetivo centralizar informações e auxiliar na organização dos processos de uma confeitaria, integrando os módulos de **Estoque, Compras, Receitas e Custos**.
+Ele reúne em um só lugar o que uma confeitaria precisa controlar no dia a dia: **estoque com validade, receitas e custos, pedidos com agenda, contatos e financeiro**. Os módulos são integrados: um pedido confirmado movimenta o estoque, um pagamento aparece sozinho no financeiro e o preço de venda é calculado a partir do custo da receita.
 
-## Tecnologias utilizadas
+## Sumário
 
-- **TypeScript:** desenvolvimento da lógica e do backend.
-- **Node.js:** ambiente de execução do backend.
-- **Express:** criação das rotas e gerenciamento das requisições HTTP.
-- **HTML:** estrutura das páginas do sistema.
-- **CSS:** estilização e organização visual da interface.
-- **JavaScript:** interações do frontend e comunicação com a API.
-- **MySQL:** banco de dados planejado para o armazenamento das informações.
-- **Vitest:** criação e execução de testes automatizados.
-- **bcryptjs:** geração e verificação de hashes de senhas.
-- **CORS:** configuração da comunicação entre frontend e backend.
-- **dotenv:** gerenciamento de variáveis de ambiente.
+- [Funcionalidades](#funcionalidades)
+- [Tecnologias](#tecnologias)
+- [Arquitetura](#arquitetura)
+- [Estrutura do projeto](#estrutura-do-projeto)
+- [Banco de dados](#banco-de-dados)
+- [Como executar](#como-executar)
+- [Testes](#testes)
+- [Regras de negócio](#regras-de-negócio)
+- [Endpoints da API](#endpoints-da-api)
+- [Estado atual e próximos passos](#estado-atual-e-próximos-passos)
 
-## Funcionalidades em desenvolvimento
+## Funcionalidades
 
-- **Cadastro de usuários:** recebimento e validação dos dados de cadastro pela API.
-- **Login:** autenticação das credenciais cadastradas pelo backend.
-- **Criptografia de senhas:** armazenamento das senhas em formato de hash utilizando `bcryptjs`.
-- **Interface web:** páginas de login, cadastro e módulos do sistema.
-- **Gerenciamento de confeitaria:** desenvolvimento dos módulos de Estoque, Compras, Receitas e Custos.
+| Módulo | O que faz |
+|---|---|
+| **Cadastro, login e configurações** | Cria conta, valida credenciais e permite alterar nome e senha. Senhas armazenadas com hash (`bcryptjs`). |
+| **Contatos** | Cadastro, edição, ativação/desativação e histórico de clientes e fornecedores. |
+| **Estoque** | Produtos e insumos, lotes com validade, movimentações (entrada, saída, perda e ajuste), alerta de estoque mínimo, necessidades de compra, produção de itens feitos, reservas para pedidos agendados e devolução em cancelamentos. |
+| **Receitas e custos** | Receita com ingredientes e rendimento, escala de quantidades, simulação de produção, verificação de disponibilidade e cálculo do **preço sugerido**. |
+| **Cardápio** | Monta o cardápio com os produtos à venda e indica a disponibilidade (pronto para entrega, sob encomenda ou indisponível). Visões pública e administrativa. |
+| **Pedidos e agenda** | Pedidos imediatos e agendados, fluxo de status, pagamento, cancelamento com estorno e agenda de retiradas e entregas (visão mensal e semanal). |
+| **Financeiro** | Resumo do período (entradas, saídas e saldo), movimentações unificadas, despesas, retiradas, gráficos e impressão de comprovantes. |
+| **Dashboard** | Página inicial com resumo financeiro, pedidos, receitas, clientes e próximas encomendas. |
 
-> **Estado atual:** o cadastro e o login já se comunicam com o backend. Os usuários ainda são armazenados temporariamente em memória, e a persistência no MySQL e a proteção completa das páginas e rotas privadas ainda precisam ser implementadas.
+## Tecnologias
+
+- **TypeScript** e **Node.js**: backend.
+- **Express 5**: rotas e requisições HTTP.
+- **MySQL 8** (driver `mysql2`): banco de dados.
+- **HTML, CSS e JavaScript**: frontend, sem frameworks.
+- **bcryptjs**: hash de senhas.
+- **CORS**: comunicação entre frontend e backend.
+- **dotenv**: variáveis de ambiente.
+- **tsx**: execução do TypeScript em desenvolvimento.
+- **Vitest**: testes automatizados.
+
+## Arquitetura
+
+O navegador carrega as páginas e o JavaScript chama a API REST em `http://localhost:3000/api/...`. Cada módulo do backend segue o mesmo padrão em camadas:
+
+1. **Routes:** definem as URLs e os métodos HTTP.
+2. **Controller / validators:** conferem os dados recebidos.
+3. **Service:** concentra as regras de negócio.
+4. **Repository:** único ponto de acesso ao MySQL, com SQL parametrizado.
+5. **Regras (`*.regras.ts`):** funções puras de cálculo e validação, fáceis de testar sem banco.
+
+Operações que alteram várias tabelas (criar pedido, cancelar, baixar estoque) rodam em **transação**: ou tudo é gravado, ou nada.
 
 ## Estrutura do projeto
-
-A organização geral do projeto segue a seguinte estrutura:
 
 ```text
 BeeFlux/
 ├── backend/
 │   └── src/
+│       ├── database/
+│       │   ├── Banco_dados_beeflux.sql   # script completo do banco
+│       │   └── connection.ts             # pool de conexão MySQL
 │       ├── modules/
-│       │   └── auth/
-│       │   └── compras/
-│       │   └── custos/
-│       │   └── estoque/
+│       │   ├── auth/                     # cadastro, login e User_config
+│       │   ├── cardapio/
+│       │   ├── contatos/                 # clientes e fornecedores
+│       │   ├── estoque/
+│       │   ├── Mov_financeiro/           # despesas, retiradas e resumo
+│       │   ├── pedido/                   # pedidos e agendamentos
 │       │   └── receitas/
-│       ├── tests/
-│       └── index.ts
+│       ├── tests/                        # testes de auth e de conexão
+│       └── index.ts                      # servidor Express
 ├── frontend/
 │   ├── css/
-│   ├── html/
+│   ├── html/                             # login, cadastro, estoque, pedidos...
 │   ├── js/
-│   └── index.html
-├── .gitignore
+│   ├── assets/
+│   └── index.html                        # dashboard
+├── .env.example
 ├── package.json
-├── package-lock.json
 └── tsconfig.json
 ```
 
-A estrutura apresentada é uma referência baseada na organização atual do projeto e poderá ser ampliada conforme os módulos forem implementados.
+## Banco de dados
 
-## Configuração do ambiente de desenvolvimento
+O script `backend/src/database/Banco_dados_beeflux.sql` cria o banco `beeflux` com cerca de 30 tabelas e 4 views.
 
-Os comandos abaixo devem ser executados no terminal, na raiz do projeto, onde está localizado o `package.json`.
+O conceito central é que todo **produto** pertence a um de três tipos:
 
-### 1. Inicialização do projeto
+| Tipo | Significado |
+|---|---|
+| `REVENDA` | Comprado pronto e vendido (ex.: refrigerante). |
+| `INGREDIENTE` | Matéria-prima usada nas receitas; não é vendido diretamente. |
+| `FEITO` | Fabricado pela confeitaria; possui receita. |
 
-```bash
-npm init -y
-```
+Principais grupos de tabelas:
 
-Cria o arquivo `package.json`, responsável por armazenar informações do projeto, dependências e scripts de execução.
+- **Cadastros:** `usuarios`, `clientes`, `fornecedores`, `categorias`, `produtos`.
+- **Receitas:** `detalhes_receita`, `receita_ingrediente`.
+- **Estoque:** `lotes_estoque`, `movimentacoes_estoque`, `reservas_estoque`, `producoes`, `pendencias_estoque`.
+- **Pedidos:** `pedidos`, `item_pedido`, `agendamentos`, `pagamentos`, `historico_pedidos`.
+- **Compras:** `compras`, `itens_compra`, `pagamentos_compra`.
+- **Financeiro e cardápio:** `despesas`, `retiradas`, `cardapios`, `cardapio_produto`.
 
-*Se o arquivo já existir no repositório, não é necessário executar esse comando novamente.*
+Views: `vw_estoque_atual`, `vw_alerta_estoque_minimo`, `vw_saldo_pedidos` e `vw_movimentacoes_financeiras`.
 
-### 2. Instalação das dependências
+## Como executar
 
-As dependências utilizadas pelo backend e pelos testes incluem:
+### Pré-requisitos
 
-```bash
-npm install express cors bcryptjs dotenv
-npm install -D typescript tsx @types/node @types/express @types/cors vitest
-```
+- **Node.js** 20.19 ou superior (ou 22.12+).
+- **MySQL** 8.0.16 ou superior.
+- **VS Code** com a extensão **Live Server** (para abrir o frontend).
 
-O suporte a sessões, caso seja adotado posteriormente, deverá ser instalado quando essa funcionalidade for implementada.
-
-Principais dependências:
-
-- `express`: criação do servidor e das rotas da API.
-- `cors`: configuração do acesso do frontend à API.
-- `bcryptjs`: geração e comparação de hashes de senhas.
-- `dotenv`: leitura das variáveis de ambiente.
-- `typescript`: tipagem estática e compilação do código.
-- `tsx`: execução dos arquivos TypeScript durante o desenvolvimento.
-- `@types/node`, `@types/express` e `@types/cors`: definições de tipos para o TypeScript.
-- `vitest`: execução dos testes automatizados.
-
-Para a futura integração com MySQL, também será necessário instalar o driver `mysql2`:
+### 1. Clonar e instalar as dependências
 
 ```bash
-npm install mysql2
+git clone https://github.com/BrunoRoelli/PI---BeeFlux.git
+cd PI---BeeFlux
+npm install
 ```
 
-### 3. Configuração do TypeScript
+### 2. Criar o banco de dados
 
-Caso o arquivo `tsconfig.json` ainda não exista, ele pode ser criado com:
+Com o MySQL em execução, importe o script (ele já cria e seleciona o banco `beeflux`):
 
 ```bash
-npx tsc --init
+mysql -u root -p < backend/src/database/Banco_dados_beeflux.sql
 ```
 
-O `tsconfig.json` define as configurações do compilador TypeScript.
+Também é possível abrir o arquivo no MySQL Workbench e executá-lo por completo.
 
-Principais opções:
+### 3. Configurar o `.env`
 
-- `rootDir`: define a pasta dos arquivos TypeScript de origem.
-- `outDir`: define onde os arquivos JavaScript compilados serão gerados.
-- `strict`: ativa verificações rigorosas de tipos.
-- `include`: define os arquivos TypeScript incluídos na compilação.
-- `exclude`: exclui pastas que não devem ser compiladas.
+Copie o modelo e preencha com os dados do seu MySQL:
 
-Como o backend está organizado em `backend/src/`, os caminhos devem ser configurados de acordo com a estrutura real do projeto.
-
-### 4. Configuração dos scripts
-
-No `package.json`, os scripts podem ser definidos assim, considerando o backend em `backend/src/index.ts`:
-
-```json
-"scripts": {
-  "dev": "tsx backend/src/index.ts",
-  "build": "tsc",
-  "test": "vitest run"
-}
+```bash
+cp .env.example .env
 ```
 
-- `npm run dev`: executa o backend durante o desenvolvimento.
-- `npm run build`: compila o TypeScript conforme as configurações do `tsconfig.json`.
-- `npm test`: executa os testes automatizados uma vez.
+No Windows: `copy .env.example .env`.
 
-*Se esses scripts já estiverem configurados, mantenha a configuração existente e ajuste apenas o necessário.*
+```env
+PORT=3000
 
-### 5. Configuração do `.gitignore`
-
-O arquivo `.gitignore` define quais arquivos e pastas não devem ser enviados ao GitHub.
-
-Exemplo:
-
-```gitignore
-node_modules/
-backend/dist/
-.env
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=sua_senha
+DB_NAME=beeflux
 ```
 
-- `node_modules/`: contém as dependências instaladas pelo npm.
-- `backend/dist/`: contém os arquivos gerados pela compilação, caso essa seja a pasta definida em `outDir`.
-- `.env`: contém configurações locais e dados sensíveis.
+> O `.env` contém credenciais e **não deve ser enviado ao GitHub**. O `.gitignore` já o ignora; se ele foi commitado antes, remova-o do controle de versão com `git rm --cached .env`.
 
-### 6. Execução do backend
+Para conferir a conexão com o banco (opcional):
 
-Após instalar as dependências e configurar o ambiente, execute:
+```bash
+npx tsx backend/src/tests/database/teste-conexao.ts
+```
+
+### 4. Iniciar o backend
 
 ```bash
 npm run dev
 ```
 
-Se tudo estiver configurado corretamente, o terminal deverá indicar que a API está rodando em:
+Ao subir, o terminal mostra `BeeFlux API rodando em http://localhost:3000`. Abrir esse endereço no navegador deve responder com a mensagem de que a API está funcionando.
 
-```text
-http://localhost:3000
+### 5. Abrir o frontend
+
+No VS Code, clique com o botão direito em `frontend/html/login.html` e escolha **Open with Live Server**. Crie uma conta na tela de cadastro (senha com 8 caracteres ou mais, uma letra maiúscula e um símbolo) e entre no sistema.
+
+> A URL da API (`http://localhost:3000`) está definida nos arquivos de `frontend/js`. Se mudar a porta do backend, ajuste esses arquivos.
+
+### Scripts disponíveis
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | Executa o backend com `tsx`. |
+| `npm run build` | Compila o TypeScript para `backend/dist`. |
+| `npm test` | Executa os testes automatizados uma vez. |
+
+## Testes
+
+Os testes usam o **Vitest** e cobrem principalmente as regras em que um erro custa caro: preços, status de pedidos, receitas e cardápio.
+
+```bash
+npm test
 ```
 
-Para verificar se o servidor está funcionando, acesse esse endereço no navegador. A resposta esperada é:
+São 27 testes distribuídos em: cardápio (8), pedidos (10), receitas (5) e autenticação (4).
 
-```json
-{
-  "mensagem": "API do BeeFlux funcionando!"
-}
-```
+## Regras de negócio
 
-**Observação:** o frontend deve ser aberto por um servidor de desenvolvimento local, como o Live Server do VS Code, para facilitar a comunicação com a API.
+**Pedidos**
 
-## Objetivo do projeto
+- Tipos: `IMEDIATO` (venda na hora) e `AGENDADO` (encomenda).
+- Fluxo de status: `PENDENTE → CONFIRMADO → EM_PREPARACAO → PRONTO → CONCLUIDO`. O cancelamento é possível até a conclusão; `CONCLUIDO` e `CANCELADO` são estados finais.
+- O preço de cada item vem do catálogo, nunca do que o navegador envia. Total = itens + taxa de entrega.
+- Ingredientes não podem ser vendidos em pedidos. Itens vendidos por unidade exigem quantidade inteira.
+- Itens só podem ser editados, e o pedido só pode ser excluído, enquanto estiver `PENDENTE`.
+- O pagamento é integral (valor igual ao total do pedido).
+- Agendamento: data futura (horário de Brasília) e no máximo um atendimento por horário. Retirada ou entrega, com endereço quando for entrega.
+- Ao confirmar: pedido agendado reserva estoque; pedido imediato dá baixa nos produtos de revenda.
+- Ao cancelar: pagamento estornado, status alterado e estoque devolvido, tudo na mesma transação.
+- Todo evento é registrado no histórico do pedido.
 
-O BeeFlux busca integrar as principais operações de uma confeitaria em um único sistema web, facilitando a organização dos dados, o acompanhamento das atividades e o gerenciamento das informações utilizadas no dia a dia.
+**Estoque**
 
-O projeto também permite aplicar, na prática, os conhecimentos adquiridos durante o curso de Análise e Desenvolvimento de Sistemas, envolvendo desenvolvimento web, organização de código, APIs, bancos de dados e testes automatizados.
+- Cada compra entra como um **lote** com validade.
+- No consumo, o sistema usa primeiro os lotes dentro da validade; lotes vencidos só são usados com confirmação explícita.
+- Movimentações: `ENTRADA`, `SAIDA`, `PERDA` e `AJUSTE`, todas registradas.
 
-## Variáveis de ambiente (.env)
+**Receitas**
 
-O arquivo `.env` **não** é versionado. Para rodar o projeto:
+- Custo total = ingredientes + custos fixos + mão de obra.
+- Custo unitário = custo total ÷ rendimento.
+- **Preço sugerido = custo total × (1 + margem %) ÷ rendimento.**
 
-1. Copie `.env.example` para `.env`.
-2. Preencha `DB_PASSWORD` e as demais credenciais do MySQL.
+**Cardápio**
+
+- `PRONTO_ENTREGA`: há saldo pronto em estoque.
+- `SOB_ENCOMENDA`: produto feito, sem saldo pronto, mas com ingredientes suficientes para produzir.
+- `INDISPONIVEL`: demais casos, ou item desativado no cardápio.
+
+**Financeiro**
+
+- Entradas: pagamentos confirmados de pedidos.
+- Saídas: compras, despesas pagas e retiradas.
+
+## Endpoints da API
+
+URL base: `http://localhost:3000/api`
+
+### Autenticação e conta
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/auth/cadastro` | Cadastra usuário. |
+| POST | `/auth/login` | Faz login. |
+| PATCH | `/usuarios/config/:id/nome` | Altera o nome. |
+| PATCH | `/usuarios/config/:id/senha` | Altera a senha. |
+
+### Contatos
+
+As mesmas rotas existem para `clientes` e `fornecedores`.
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/clientes` | Lista clientes. |
+| POST | `/clientes` | Cadastra cliente. |
+| PUT | `/clientes/:id` | Edita cliente. |
+| PATCH | `/clientes/:id/status` | Ativa ou desativa. |
+| GET | `/clientes/:id/historico` | Histórico do cliente. |
+
+### Estoque (`/estoque`)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/` | Lista produtos e saldos. |
+| GET | `/necessidades` | Necessidades de compra. |
+| GET | `/lotes/:id_produto` | Lotes de um produto. |
+| GET | `/movimentacoes` e `/movimentacoes/:id_produto` | Histórico de movimentações. |
+| GET / POST / PUT / DELETE | `/produtos/:id`, `/produtos` | Consulta, cria, edita e remove produtos. |
+| PATCH | `/produtos/:id/status` | Ativa ou desativa produto. |
+| POST | `/lotes` | Cria lote. |
+| POST | `/movimentacoes` | Registra movimentação. |
+| PATCH | `/feitos/:id_produto/saldo` | Ajusta saldo de item feito. |
+| POST | `/producao` | Registra produção. |
+| GET | `/pedidos/:id_pedido/producoes` | Produções do pedido. |
+| POST | `/pedidos/:id_pedido/reservar` | Reserva estoque para o pedido. |
+| POST | `/pedidos/:id_pedido/baixa` | Baixa de revenda do pedido. |
+| POST | `/pedidos/:id_pedido/feitos/:id_produto/baixa` | Baixa de item feito. |
+| POST | `/pedidos/:id_pedido/devolucao` | Devolve estoque do pedido. |
+| POST | `/compras/:id_compra/receber` | Recebe uma compra. |
+
+### Receitas (`/receitas`)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/` e `/:id` | Lista e consulta receitas. |
+| GET | `/:id/simular` | Simula produção. |
+| GET | `/:id/viabilidade-producao` | Verifica se o estoque permite produzir. |
+| GET | `/:id/disponibilidade-cardapio` | Disponibilidade para o cardápio. |
+| POST | `/:id/preco-sugerido` | Calcula o preço sugerido. |
+| POST / PUT | `/`, `/:id` | Cria e edita receita. |
+| PATCH | `/:id/status` | Altera o status da receita. |
+
+### Cardápio (`/cardapio`)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/publico` e `/publico/:id` | Visão para clientes. |
+| GET | `/admin` e `/admin/:id` | Visão administrativa. |
+| POST / PUT | `/admin`, `/admin/:id` | Cria e edita cardápio. |
+| PUT | `/admin/:id/produtos` | Vincula produtos. |
+| PATCH | `/admin/:id/produtos/:id_produto/status` | Ativa ou desativa item. |
+| DELETE | `/admin/:id/produtos/:id_produto` | Remove item do cardápio. |
+
+### Pedidos (`/pedidos`) e agendamentos (`/agendamentos`)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/pedidos` e `/pedidos/:id` | Lista e consulta pedidos. |
+| POST | `/pedidos` | Cria pedido. |
+| PUT | `/pedidos/:id/itens` | Atualiza os itens. |
+| DELETE | `/pedidos/:id` | Exclui pedido pendente. |
+| POST | `/pedidos/:id/pagamentos` | Registra pagamento. |
+| PATCH | `/pedidos/:id/status` | Altera o status. |
+| POST | `/pedidos/:id/cancelar` | Cancela o pedido. |
+| GET | `/agendamentos` e `/agendamentos/:id` | Lista e consulta agendamentos (filtros `de`, `ate` e `tipo_atendimento`). |
+| PUT | `/agendamentos/:id` | Atualiza agendamento. |
+| POST | `/agendamentos/:id/cancelar` | Cancela agendamento. |
+
+### Financeiro (`/financeiro`)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/resumo` | Entradas, saídas, saldo e despesas pendentes (filtro por datas). |
+| GET | `/movimentacoes` | Movimentações unificadas. |
+| DELETE | `/movimentacoes/:id` | Remove uma movimentação. |
+| GET / POST | `/despesas` | Lista e cadastra despesas. |
+| PUT / DELETE | `/despesas/:id` | Edita e remove despesa. |
+| PATCH | `/despesas/:id/pagar` | Marca como paga. |
+| GET / POST | `/retiradas` | Lista e registra retiradas. |
+
+## Estado atual e próximos passos
+
+Pontos que ainda precisam de atenção:
+
+- **Controle de acesso:** o login valida a senha, mas as rotas da API ainda não exigem autenticação por token. A proteção completa é o principal próximo passo.
+- **Credenciais:** garantir que o `.env` fique fora do repositório (apenas o `.env.example` deve ser versionado).
+- **Compras:** a estrutura existe no banco e no recebimento de estoque, mas faltam o módulo e a tela de compras.
+- **Cardápio:** API pronta, ainda sem página no frontend.
+- **Frontend:** centralizar a URL da API em um único arquivo (ou servir o frontend pelo próprio Express).
+- **Testes:** ampliar a cobertura para estoque e financeiro.
+
+## Licença
+
+Projeto acadêmico, desenvolvido para fins de estudo.
