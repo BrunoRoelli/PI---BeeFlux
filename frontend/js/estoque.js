@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const closeBatchModalBtn = document.getElementById("close-batch-modal-btn");
     const batchForm = document.getElementById("batch-form");
     const batchProductInput = document.getElementById("batch-product-input");
+    const batchMinInput = document.getElementById("batch-min");
     const batchProductError = document.getElementById("batch-product-error");
 
     // Modal Informações do Insumo
@@ -44,7 +45,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const supplierGroup = document.getElementById("supplier-group");
     const itemSupplierSelect = document.getElementById("item-supplier-select");
     const itemPriceInput = document.getElementById("item-price");
-    const initialQtyGroup = document.getElementById("initial-qty-group");
     const unitSelect = document.getElementById("item-unit-select");
     const customUnitGroup = document.getElementById("custom-unit-group");
     const customUnitInput = document.getElementById("item-custom-unit");
@@ -135,7 +135,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function atualizarCamposCategoriaModal() {
         const isFeito = itemCategorySelect.value === "feito";
-        const isEdicao = Boolean(editItemDbIdInput.value);
 
         if (supplierGroup) {
             supplierGroup.style.display = isFeito ? "none" : "flex";
@@ -143,14 +142,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 itemSupplierSelect.value = "";
             }
         }
+    }
 
-        if (initialQtyGroup) {
-            const qtyInput = document.getElementById("item-qty");
-            initialQtyGroup.style.display = isEdicao ? "none" : "flex";
-            if (qtyInput) {
-                qtyInput.required = !isEdicao;
-            }
+    function preencherEstoqueMinimoNoModalLote() {
+        if (!batchProductInput || !batchMinInput) return;
+        const nomeDigitado = batchProductInput.value.trim().toLowerCase();
+        const itemEncontrado = estoqueData.find(i => i.nome.toLowerCase() === nomeDigitado);
+        if (itemEncontrado) {
+            batchMinInput.value = itemEncontrado.minimo;
         }
+    }
+
+    if (batchProductInput) {
+        batchProductInput.addEventListener("input", preencherEstoqueMinimoNoModalLote);
+        batchProductInput.addEventListener("change", preencherEstoqueMinimoNoModalLote);
     }
 
     async function carregarDadosDoBanco() {
@@ -382,6 +387,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const lotesDoItem = lotesData.filter(l => l.insumoId === item.id);
                 if (lotesDoItem.length === 0) {
                     batchProductInput.value = item.nome;
+                    preencherEstoqueMinimoNoModalLote();
                     batchModal.classList.add("active");
                     return;
                 }
@@ -461,8 +467,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 editItemDbIdInput.value = item.id;
                 document.getElementById("item-name").value = item.nome;
                 itemCategorySelect.value = item.categoria;
-                document.getElementById("item-qty").value = item.quantidade;
-                document.getElementById("item-min").value = item.minimo;
                 itemPriceInput.value = item.preco > 0 ? item.preco.toFixed(2) : "";
 
                 atualizarCamposCategoriaModal();
@@ -690,6 +694,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         infoModal.classList.remove("active");
         batchProductInput.value = currentSelectedItemForModal.nome;
+        preencherEstoqueMinimoNoModalLote();
         batchModal.classList.add("active");
     });
 
@@ -709,7 +714,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Submissão do Modal de Cadastro de Lotes (POST /api/estoque/lotes)
+    // Submissão do Modal de Cadastro de Lotes (POST /api/estoque/lotes + atualiza estoque_minimo)
     batchForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const nomeProduto = batchProductInput.value.trim();
@@ -726,6 +731,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         batchProductError.style.display = "none";
 
+        const estoqueMinimoInformado = batchMinInput && batchMinInput.value !== ""
+            ? parseFloat(batchMinInput.value)
+            : null;
+
         const payloadLote = {
             id_produto: insumoExistente.id,
             quantidade: parseFloat(document.getElementById("batch-qty").value),
@@ -739,6 +748,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 body: JSON.stringify(payloadLote)
             });
 
+            if (estoqueMinimoInformado !== null && !Number.isNaN(estoqueMinimoInformado) && estoqueMinimoInformado >= 0) {
+                await apiRequest(`/estoque/produtos/${insumoExistente.id}`, {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        estoque_minimo: estoqueMinimoInformado
+                    })
+                });
+            }
+
             batchForm.reset();
             batchModal.classList.remove("active");
             alert("Lote cadastrado no banco de dados com sucesso!");
@@ -748,7 +766,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Submissão do Formulário de Insumo (POST /api/estoque/produtos ou PUT /api/estoque/produtos/:id)
+    // Submissão do Formulário de Insumo (sem quantidade inicial e estoque mínimo)
     itemForm.addEventListener("submit", async (e) => {
         e.preventDefault();
 
@@ -757,8 +775,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const nomeProduto = document.getElementById("item-name").value.trim();
         const categoriaFront = itemCategorySelect.value;
         const isFeito = categoriaFront === "feito";
-        const qtdInicial = parseFloat(document.getElementById("item-qty").value) || 0;
-        const estoqueMinimo = parseFloat(document.getElementById("item-min").value) || 0;
         const precoProduto = parseFloat(itemPriceInput.value) || 0;
         const idFornecedor = !isFeito && itemSupplierSelect?.value ? Number(itemSupplierSelect.value) : null;
 
@@ -769,7 +785,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     body: JSON.stringify({
                         nome_produto: nomeProduto,
                         unidade_medida: unidadeMedida,
-                        estoque_minimo: estoqueMinimo,
                         preco_produto: precoProduto,
                         id_fornecedor: idFornecedor
                     })
@@ -778,30 +793,18 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
                 const tipoNovoProduto = mapearTipoParaApi(categoriaFront);
 
-                const criado = await apiRequest("/estoque/produtos", {
+                await apiRequest("/estoque/produtos", {
                     method: "POST",
                     body: JSON.stringify({
                         nome_produto: nomeProduto,
                         tipo_produto: tipoNovoProduto,
                         unidade_medida: unidadeMedida,
-                        estoque_minimo: estoqueMinimo,
-                        quantidade_inicial: qtdInicial,
+                        estoque_minimo: 0,
+                        quantidade_inicial: 0,
                         preco_produto: precoProduto,
                         id_fornecedor: idFornecedor
                     })
                 });
-
-                const novoId = criado?.id_produto || criado?.id;
-                if (novoId && qtdInicial > 0 && tipoNovoProduto !== "FEITO") {
-                    await apiRequest("/estoque/lotes", {
-                        method: "POST",
-                        body: JSON.stringify({
-                            id_produto: novoId,
-                            quantidade: qtdInicial,
-                            codigo_lote: "Lote Inicial"
-                        })
-                    });
-                }
 
                 alert("Insumo cadastrado no banco de dados com sucesso!");
             }
@@ -857,6 +860,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (closeBaixaLoteBtn) {
         closeBaixaLoteBtn.addEventListener("click", () => baixaLoteModal.classList.remove("active"));
     }
+
+    window.addEventListener("click", (e) => {
+        if (e.target === batchModal) batchModal.classList.remove("active");
+        if (e.target === itemModal) itemModal.classList.remove("active");
+        if (e.target === infoModal) infoModal.classList.remove("active");
+        if (e.target === editQtyModal) editQtyModal.classList.remove("active");
+        if (e.target === baixaLoteModal) baixaLoteModal.classList.remove("active");
+    });
 
     searchItemInput.addEventListener("input", renderInventory);
     categoryFilterSelect.addEventListener("change", renderInventory);

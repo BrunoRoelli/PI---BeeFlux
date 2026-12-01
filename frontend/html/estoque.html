@@ -3,22 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BeeFlux - Estoque</title>
+    <title>BeeFlux | Estoque</title>
 
     <link rel="stylesheet" href="../css/global.css">
     <link rel="stylesheet" href="../css/estoque.css">
     <link rel="stylesheet" href="../css/modal.css">
-
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300..700&display=swap" rel="stylesheet">
 </head>
-
 <body>
     <header>
         <div class="container-header">
-            <a href="#" class="logo">
+            <a href="../index.html" class="logo">
                 <div class="logo-icone">
                     <img src="../assets/logo.png" alt="Logo do BeeFlux">
                     <img src="../assets/logo-hover.png" alt="" class="logo-hover">
@@ -27,10 +25,10 @@
             </a>
             <nav class="desktop-nav">
                 <ul>
-                    <li><a href="../index.html"><i class="fa-solid fa-house"></i>Início</a></li>
-                    <li><a href="#"><i class="fa-solid fa-box-open"></i> Estoque</a></li>
+                    <li><a href="../index.html"><i class="fa-solid fa-house"></i> Início</a></li>
+                    <li><a href="#" class="active"><i class="fa-solid fa-box-open"></i> Estoque</a></li>
                     <li><a href="contatos.html"><i class="fa-solid fa-users"></i> Contatos</a></li>
-                    <li><a href="financeiro.html"><i class="fa-solid fa-chart-pie"></i>Financeiro</a></li>
+                    <li><a href="financeiro.html"><i class="fa-solid fa-chart-pie"></i> Financeiro</a></li>
                     <li><a href="receitas.html"><i class="fa-solid fa-book-open"></i> Receitas</a></li>
                     <li><a href="pedidos.html"><i class="fa-solid fa-list-check"></i> Pedidos</a></li>
                 </ul>
@@ -55,66 +53,62 @@
             </button>
         </div>
         <div id="mobile-menu" class="menu-mobile">
-            <a href="../index.html"><i class="fa-solid fa-house"></i>Início</a>
-            <a href="#"><i class="fa-solid fa-box-open"></i> Estoque</a>
+            <a href="../index.html"><i class="fa-solid fa-house"></i> Início</a>
+            <a href="estoque.html"><i class="fa-solid fa-box-open"></i> Estoque</a>
             <a href="contatos.html"><i class="fa-solid fa-users"></i> Contatos</a>
             <a href="financeiro.html"><i class="fa-solid fa-chart-pie"></i> Financeiro</a>
             <a href="receitas.html"><i class="fa-solid fa-book-open"></i> Receitas</a>
             <a href="pedidos.html"><i class="fa-solid fa-list-check"></i> Pedidos</a>
         </div>
     </header>
+
     <main>
-        <!-- Topo da Tela -->
         <section class="topo">
             <div class="section-title">
-                <h1>Controle de Estoque</h1>
-                <p>Monitore seus insumos, cadastre lotes e acompanhe a validade dos produtos.</p>
+                <h1>Controle de Estoque <i class="fa-solid fa-box-open"></i></h1>
+                <p>Gerencie ingredientes, produtos feitos, revendas e lotes com validade.</p>
             </div>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <button class="botao-primario" id="open-new-batch-modal">
-                    <i class="fa-solid fa-calendar-plus"></i> Cadastrar Lote
+            <div class="filter-tags">
+                <button class="btn-secondary" id="open-new-batch-modal">
+                    <i class="fa-solid fa-boxes-stacked"></i> Cadastrar Lote
                 </button>
-                <button class="btn-secondary" id="open-new-item-modal">
-                    <i class="fa-solid fa-plus"></i> Novo Item
+                <button class="botao-primario" id="open-new-item-modal">
+                    <i class="fa-solid fa-plus"></i> Novo Insumo
                 </button>
             </div>
         </section>
-        <!-- Cards de Resumo Rápido -->
-        <section class="dashboard-grid">
-            <div class="card metric-card">
-                <div class="metric-icon pink">
-                    <i class="fa-solid fa-boxes-stacked"></i>
+
+        <div class="filter-bar">
+            <div class="caixa-pesquisa">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="search-item" placeholder="Buscar produto no estoque...">
+            </div>
+            <select id="category-filter">
+                <option value="todos">Todas as categorias</option>
+                <option value="ingrediente">Ingredientes</option>
+                <option value="feito">Produção Própria (Feito)</option>
+                <option value="revenda">Revenda</option>
+            </select>
+            <div class="total">
+                <div class="total-clientes">
+                    <span>Total de itens: <strong id="total-items-count">0</strong></span>
                 </div>
-                <div class="metric-info">
-                    <h3>Itens Cadastrados</h3>
-                    <span class="value" id="total-items-count">0</span>
+                <div class="total-fornecedores">
+                    <span>Estoque baixo: <strong id="low-stock-count">0</strong></span>
                 </div>
             </div>
-            <div class="card metric-card">
-                <div class="metric-icon orange">
-                    <i class="fa-solid fa-triangle-exclamation"></i>
-                </div>
-                <div class="metric-info">
-                    <h3>Estoque Baixo</h3>
-                    <span class="value text-warning" id="low-stock-count">0</span>
-                    <span class="trend warning">Precisam de reposição</span>
-                </div>
-            </div>
-        </section>
- 
-        <!-- SEÇÃO: Itens Próximos a Vencer (Avisa 5 dias antes) -->
-        <section class="card" style="border-color: var(--aviso);">
-            <h2 style="color: var(--aviso); text-align: left; font-size: 1.2rem; display: flex; align-items: center; gap: 8px;">
-                <i class="fa-solid fa-clock-rotate-left"></i> Itens Próximos a Vencer (Aviso de 5 dias)
-            </h2>
+        </div>
+
+        <section class="card">
+            <h2>Lotes Próximos ao Vencimento</h2>
             <div class="table-responsive">
                 <table>
                     <thead>
                         <tr>
-                            <th>Item</th>
+                            <th>Produto</th>
                             <th>Lote</th>
                             <th>Data de Validade</th>
-                            <th>Status / Dias Restantes</th>
+                            <th>Status</th>
                         </tr>
                     </thead>
                     <tbody id="expiring-lots-body">
@@ -124,25 +118,6 @@
             </div>
         </section>
 
-        <!-- Barra de Pesquisa e Botão de Filtro Único -->
-        <div class="filter-bar">
-            <div class="caixa-pesquisa">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="text" id="search-item" placeholder="Buscar insumo por nome...">
-            </div>
-            <!-- Botão de Filtro com Menu Select/Dropdown -->
-            <div class="filter-dropdown-container" style="display: flex; align-items: center; gap: 8px;">
-                <label for="category-filter" style="font-weight: 600;"><i class="fa-solid fa-filter"></i> Filtrar:</label>
-                <select id="category-filter" class="btn-secondary" style="padding: 10px; cursor: pointer; outline: none;">
-                    <option value="todos">Todos os Insumos</option>
-                    <option value="ingrediente">Ingredientes</option>
-                    <option value="feito">Feito (Produzido)</option>
-                    <option value="revenda">Revenda</option>
-                </select>
-            </div>
-        </div>
-
-         <!-- Tabela Principal de Insumos -->
         <section class="card table-card">
             <h2>Todos os Insumos</h2>
             <div class="table-responsive">
@@ -165,197 +140,165 @@
                 </table>
             </div>
         </section>
-        
-        <!-- MODAL 1: Cadastrar Lote -->
-        <div class="modal-overlay" id="batch-modal">
-            <div class="modal-card">
-                <button class="close-modal" id="close-batch-modal-btn"><i class="fa-solid fa-xmark"></i></button>
-                
-                <div class="modal-header">
-                    <h2>Cadastrar Lote</h2>
-                    <p>Informe o produto cadastrado para registrar a validade e quantidade do lote.</p>
-                </div>
 
-                <form id="batch-form">
-                    <div class="input-group">
-                        <label for="batch-product-input">Selecione o Produto (digite para autocompletar):</label>
-                        <input type="text" id="batch-product-input" list="products-datalist" placeholder="Digite o nome do insumo..." autocomplete="off" required>
-                        <datalist id="products-datalist">
-                            <!-- Preenchido via JS -->
-                        </datalist>
-                        <small id="batch-product-error" style="color: var(--aviso); display: none; margin-top: 4px;">* O insumo deve estar previamente cadastrado na tabela de insumos.</small>
-                    </div>
-
-                    <div class="input-group">
-                        <label for="batch-code">Nome / Identificador do Lote:</label>
-                        <input type="text" id="batch-code" placeholder="Ex: Lote 10/05/2026" required>
-                    </div>
-
-                    <div class="input-row">
-                        <div class="input-group">
-                            <label for="batch-acquisition-date">Data de Aquisição:</label>
-                            <input type="date" id="batch-acquisition-date" required>
-                        </div>
-                        <div class="input-group">
-                            <label for="batch-expiration-date">Data de Validade:</label>
-                            <input type="date" id="batch-expiration-date" required>
-                        </div>
-                    </div>
-
-                    <div class="input-group">
-                        <label for="batch-qty">Quantidade do Lote:</label>
-                        <input type="number" id="batch-qty" step="any" min="0.1" placeholder="Ex: 5" required>
-                    </div>
-
-                    <div class="modal-footer">
-                        <button type="submit" class="botao-primario">Cadastrar Lote</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- MODAL 2: Mais Informações do Insumo -->
-        <div class="modal-overlay" id="info-modal">
-            <div class="modal-card">
-                <button class="close-modal" id="close-info-modal-btn"><i class="fa-solid fa-xmark"></i></button>
-                
-                <div class="modal-header">
-                    <h2 id="info-item-name" style="text-transform: uppercase;">NOME INSUMO</h2>
-                    <div style="margin-top: 10px; font-size: 0.95rem; line-height: 1.8;">
-                        <p><strong>Quantidade atual:</strong> <span id="info-item-qty">0</span></p>
-                        <p><strong>Estoque mínimo:</strong> <span id="info-item-min">0 un.</span></p>
-                        <p id="info-supplier-row"><strong>Fornecedor:</strong> <span id="info-item-supplier" style="font-weight: 600;">Não há fornecedor</span></p>
-                    </div>
-                </div>
-
-                <div style="margin-bottom: 20px;">
-                    <h3 style="font-size: 1rem; margin-bottom: 10px; color: var(--pink-escuro);">Lotes e Validades Registradas</h3>
-                    <div class="table-responsive">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Lote / Adquirido</th>
-                                    <th>Validade</th>
-                                    <th>Qtd Lote</th>
-                                </tr>
-                            </thead>
-                            <tbody id="info-item-lots-body">
-                                <!-- Preenchido via JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="modal-footer" style="flex-direction: column; gap: 10px; width: 100%;">
-                    <button type="button" class="botao-primario" id="info-add-batch-btn" style="width: 100%; justify-content: center;">
-                        Cadastrar Lote
-                    </button>
-                    <button type="button" class="botao-primario" id="info-contact-supplier-btn" style="width: 100%; justify-content: center; background-color: #25d366;">
-                        <i class="fa-brands fa-whatsapp"></i> Entrar em Contato com Fornecedor
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- MODAL 3: Cadastrar ou Editar Insumo -->
+        <!-- Modal Novo / Editar Insumo -->
         <div class="modal-overlay" id="item-modal">
             <div class="modal-card">
                 <button class="close-modal" id="close-modal-btn"><i class="fa-solid fa-xmark"></i></button>
-                
                 <div class="modal-header">
                     <h2>Adicionar Novo Insumo</h2>
-                    <p>Cadastre um novo ingrediente, produto produzido ou embalagem no seu estoque.</p>
+                    <p>Cadastre um novo ingrediente, produto produzido ou item de revenda no seu estoque.</p>
                 </div>
-
                 <form id="item-form">
-                    <!-- ID Oculto para identificar edição -->
                     <input type="hidden" id="edit-item-db-id">
-
                     <div class="input-group">
-                        <label for="item-name">Nome do Item</label>
-                        <input type="text" id="item-name" required placeholder="Ex: Leite Condensado">
+                        <label for="item-name">Nome do Produto</label>
+                        <input type="text" id="item-name" required placeholder="Ex: Farinha de Trigo">
                     </div>
 
                     <div class="input-row">
                         <div class="input-group">
                             <label for="item-category">Categoria</label>
-                            <select id="item-category" required>
-                                <option value="ingrediente">Ingredientes</option>
-                                <option value="feito">Feito (Produzido)</option>
+                            <select id="item-category">
+                                <option value="ingrediente">Ingrediente</option>
+                                <option value="feito">Produção Própria (Feito)</option>
                                 <option value="revenda">Revenda</option>
                             </select>
-                        </div>                      
+                        </div>
                         <div class="input-group">
-                            <label for="item-unit-select">Unidade de Medida</label>
-                            <select id="item-unit-select" required>
-                                <option value="" disabled selected>Selecione...</option>
+                            <label for="item-price">Preço (R$)</label>
+                            <input type="number" id="item-price" step="0.01" min="0" placeholder="0,00">
+                        </div>
+                    </div>
+
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label for="item-unit-select">Medida</label>
+                            <select id="item-unit-select">
                                 <option value="un">Unidade (un)</option>
                                 <option value="kg">Quilograma (kg)</option>
                                 <option value="g">Grama (g)</option>
-                                <option value="litros">Litros (l)</option>
-                                <option value="ml">Mililitros (ml)</option>
+                                <option value="litros">Litro (litros)</option>
+                                <option value="ml">Mililitro (ml)</option>
                                 <option value="cx">Caixa (cx)</option>
                                 <option value="pct">Pacote (pct)</option>
-                                <option value="outro">Outro (Digitar...)</option>
+                                <option value="outro">Outro...</option>
+                            </select>
+                        </div>
+                        <div class="input-group" id="supplier-group">
+                            <label for="item-supplier-select">Fornecedor Principal</label>
+                            <select id="item-supplier-select">
+                                <option value="">Não há fornecedor</option>
                             </select>
                         </div>
                     </div>
 
                     <div class="input-group" id="custom-unit-group" style="display: none;">
-                        <label for="item-custom-unit">Digite a Unidade Personalizada</label>
-                        <input type="text" id="item-custom-unit" placeholder="Ex: pote, lata">
-                    </div>
-
-                    <div class="input-group">
-                        <label for="item-price">Preço (R$)</label>
-                        <input type="number" id="item-price" min="0" step="0.01" required placeholder="Ex: 15.90">
-                    </div>
-
-                    <div class="input-row" id="qty-min-row">
-                        <div class="input-group" id="initial-qty-group">
-                            <label for="item-qty">Quantidade Inicial</label>
-                            <input type="number" id="item-qty" required step="any" placeholder="10">
-                        </div>
-                        <div class="input-group">
-                            <label for="item-min">Estoque Mínimo</label>
-                            <input type="number" id="item-min" required step="any" placeholder="3">
-                        </div>
-                    </div>
-
-                    <div class="input-group" id="supplier-group">
-                        <label for="item-supplier-select">Fornecedor Associado (Opcional)</label>
-                        <select id="item-supplier-select">
-                            <option value="">Não há fornecedor</option>
-                        </select>
+                        <label for="item-custom-unit">Qual medida?</label>
+                        <input type="text" id="item-custom-unit" placeholder="Ex: fardo, bandeja">
                     </div>
 
                     <div class="modal-footer">
-                        <button type="submit" class="botao-primario">Salvar Item</button>
+                        <button type="submit" class="botao-primario">Salvar Insumo</button>
                     </div>
                 </form>
             </div>
         </div>
 
-        <!-- MODAL 4: Atualização Rápida de Quantidade Direta -->
+        <!-- Modal Cadastrar Lote -->
+        <div class="modal-overlay" id="batch-modal">
+            <div class="modal-card">
+                <button class="close-modal" id="close-batch-modal-btn"><i class="fa-solid fa-xmark"></i></button>
+                <div class="modal-header">
+                    <h2>Cadastrar Novo Lote</h2>
+                    <p>Adicione uma entrada de produto com controle de validade e estoque mínimo.</p>
+                </div>
+                <form id="batch-form">
+                    <div class="input-group">
+                        <label for="batch-product-input">Produto</label>
+                        <input type="text" id="batch-product-input" list="products-datalist" required placeholder="Digite ou selecione o produto...">
+                        <datalist id="products-datalist"></datalist>
+                        <small id="batch-product-error" style="color: var(--aviso); display: none;">Produto não encontrado no estoque.</small>
+                    </div>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label for="batch-qty">Quantidade Inicial (un)</label>
+                            <input type="number" id="batch-qty" step="1" min="1" required placeholder="Ex: 10">
+                        </div>
+                        <div class="input-group">
+                            <label for="batch-min">Estoque Mínimo (un)</label>
+                            <input type="number" id="batch-min" step="1" min="0" placeholder="Ex: 5">
+                        </div>
+                    </div>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label for="batch-code">Código do Lote (opcional)</label>
+                            <input type="text" id="batch-code" placeholder="Ex: LOTE-001">
+                        </div>
+                        <div class="input-group">
+                            <label for="batch-expiration-date">Data de Validade (opcional)</label>
+                            <input type="date" id="batch-expiration-date">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="botao-primario">Salvar Lote</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Informações e Lotes do Insumo -->
+        <div class="modal-overlay" id="info-modal">
+            <div class="modal-card">
+                <button class="close-modal" id="close-info-modal-btn"><i class="fa-solid fa-xmark"></i></button>
+                <div class="modal-header">
+                    <span class="badge-category">Detalhes do Insumo</span>
+                    <h2 id="info-item-name">Nome do Produto</h2>
+                </div>
+                <div style="margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px;">
+                    <p><strong>Quantidade Atual:</strong> <span id="info-item-qty">0 un</span></p>
+                    <p><strong>Estoque Mínimo:</strong> <span id="info-item-min">0 un</span></p>
+                    <p id="info-supplier-row"><strong>Fornecedor:</strong> <span id="info-item-supplier">-</span></p>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Lote</th>
+                                <th>Validade</th>
+                                <th>Saldo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="info-item-lots-body"></tbody>
+                    </table>
+                </div>
+                <div class="modal-footer" style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px;">
+                    <button type="button" class="btn-secondary" id="info-contact-supplier-btn">
+                        <i class="fa-brands fa-whatsapp"></i> Contatar Fornecedor
+                    </button>
+                    <button type="button" class="botao-primario" id="info-add-batch-btn">
+                        <i class="fa-solid fa-plus"></i> Novo Lote
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Edição Rápida de Quantidade Direta -->
         <div class="modal-overlay" id="edit-qty-modal">
             <div class="modal-card">
                 <button class="close-modal" id="close-edit-modal-btn"><i class="fa-solid fa-xmark"></i></button>
-                
                 <div class="modal-header">
-                    <h2>Atualizar Quantidade</h2>
-                    <p id="edit-modal-item-name">Nome do Insumo</p>
+                    <h2>Ajustar Quantidade</h2>
+                    <p id="edit-modal-item-name">Produto</p>
                 </div>
-
                 <form id="edit-qty-form">
                     <input type="hidden" id="edit-item-id">
-                    
                     <div class="input-group">
                         <label for="edit-item-qty">Nova Quantidade (<span id="edit-item-unit-label">un</span>)</label>
-                        <input type="number" id="edit-item-qty" required step="any" min="0" placeholder="Ex: 100">
+                        <input type="number" id="edit-item-qty" step="1" min="0" required>
                     </div>
-
                     <div class="modal-footer">
-                        <button type="submit" class="botao-primario">Salvar Alteração</button>
+                        <button type="submit" class="botao-primario">Salvar Quantidade</button>
                     </div>
                 </form>
             </div>
@@ -372,6 +315,7 @@
             <p>&copy; 2026 BeeFlux, todos os direitos reservados</p>
         </div>
     </footer>
+
     <script src="../js/global.js" defer></script>
     <script src="../js/estoque.js" defer></script>
 </body>
