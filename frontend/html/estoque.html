@@ -85,6 +85,7 @@
             </div>
             <select id="category-filter">
                 <option value="todos">Todas as categorias</option>
+                <option value="baixo">Estoque Baixo</option>
                 <option value="ingrediente">Ingredientes</option>
                 <option value="feito">Produção Própria (Feito)</option>
                 <option value="revenda">Revenda</option>
@@ -93,7 +94,7 @@
                 <div class="total-clientes">
                     <span>Total de itens: <strong id="total-items-count">0</strong></span>
                 </div>
-                <div class="total-fornecedores">
+                <div class="total-fornecedores" id="low-stock-filter-trigger" title="Clique para filtrar itens com estoque baixo" style="cursor: pointer;">
                     <span>Estoque baixo: <strong id="low-stock-count">0</strong></span>
                 </div>
             </div>

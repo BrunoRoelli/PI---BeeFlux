@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const expiringLotsBody = document.getElementById("expiring-lots-body");
     const totalItemsCount = document.getElementById("total-items-count");
     const lowStockCount = document.getElementById("low-stock-count");
+    const lowStockFilterTrigger = document.getElementById("low-stock-filter-trigger");
     const searchItemInput = document.getElementById("search-item");
     const categoryFilterSelect = document.getElementById("category-filter");
     const productsDatalist = document.getElementById("products-datalist");
@@ -21,6 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const closeBatchModalBtn = document.getElementById("close-batch-modal-btn");
     const batchForm = document.getElementById("batch-form");
     const batchProductInput = document.getElementById("batch-product-input");
+    const batchQtyInput = document.getElementById("batch-qty");
     const batchMinInput = document.getElementById("batch-min");
     const batchProductError = document.getElementById("batch-product-error");
 
@@ -151,6 +153,17 @@ document.addEventListener("DOMContentLoaded", () => {
         if (itemEncontrado) {
             batchMinInput.value = itemEncontrado.minimo;
         }
+    }
+
+    function abrirModalCadastroLoteParaProduto(item) {
+        batchProductError.style.display = "none";
+        batchForm.reset();
+        if (item) {
+            batchProductInput.value = item.nome;
+            if (batchMinInput) batchMinInput.value = item.minimo;
+        }
+        batchModal.classList.add("active");
+        if (batchQtyInput) batchQtyInput.focus();
     }
 
     if (batchProductInput) {
@@ -299,16 +312,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const filtered = estoqueData.filter(item => {
             const matchesSearch = item.nome.toLowerCase().includes(search);
-            const matchesCategory = (selectedCategory === "todos") || (item.categoria === selectedCategory);
+            const matchesCategory =
+                selectedCategory === "todos"
+                    ? true
+                    : selectedCategory === "baixo"
+                        ? item.ativo && item.quantidade < item.minimo
+                        : item.categoria === selectedCategory;
             return matchesSearch && matchesCategory;
         });
 
         totalItemsCount.textContent = estoqueData.length;
-        const countLow = estoqueData.filter(i => i.quantidade < i.minimo).length;
+        const countLow = estoqueData.filter(i => i.ativo && i.quantidade < i.minimo).length;
         lowStockCount.textContent = countLow;
 
         if (filtered.length === 0) {
-            tableBody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--cor-corpo-texto); padding: 25px;">Nenhum insumo encontrado.</td></tr>`;
+            const msgVazio = selectedCategory === "baixo"
+                ? "Nenhum insumo com estoque baixo encontrado."
+                : "Nenhum insumo encontrado.";
+            tableBody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--cor-corpo-texto); padding: 25px;">${msgVazio}</td></tr>`;
             return;
         }
 
@@ -330,7 +351,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <strong class="edit-qty-direct" title="Clique para alterar a quantidade exata" data-id="${item.id}" style="margin: 0 8px; font-size: 0.95rem; cursor: pointer; text-decoration: underline dotted; color: var(--pink-escuro);">
                         ${item.quantidade} un
                     </strong>
-                    <button class="action-icon-btn add-qty-btn" title="Aumentar quantidade" data-id="${item.id}">
+                    <button class="action-icon-btn add-qty-btn" title="${item.tipoOriginal === "FEITO" ? "Aumentar quantidade" : "Cadastrar novo lote para adicionar unidades"}" data-id="${item.id}">
                         <i class="fa-solid fa-plus"></i>
                     </button>
                 </td>
@@ -358,16 +379,15 @@ document.addEventListener("DOMContentLoaded", () => {
             tableBody.appendChild(tr);
         });
 
-        // Evento: Botão Aumentar Quantidade [+]
+        // Evento: Botão Aumentar Quantidade [+] -> Abre Cadastro de Lote (ou incrementa se FEITO)
         document.querySelectorAll(".add-qty-btn").forEach(btn => {
             btn.addEventListener("click", async (e) => {
                 const id = parseInt(e.currentTarget.getAttribute("data-id"));
                 const item = estoqueData.find(i => i.id === id);
                 if (!item) return;
 
-                const passo = obterPasso();
-
                 if (item.tipoOriginal === "FEITO") {
+                    const passo = obterPasso();
                     try {
                         const novoSaldo = Math.round((item.quantidade + passo) * 1000) / 1000;
                         await apiRequest(`/estoque/feitos/${item.id}/saldo`, {
@@ -384,29 +404,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     return;
                 }
 
-                const lotesDoItem = lotesData.filter(l => l.insumoId === item.id);
-                if (lotesDoItem.length === 0) {
-                    batchProductInput.value = item.nome;
-                    preencherEstoqueMinimoNoModalLote();
-                    batchModal.classList.add("active");
-                    return;
-                }
-
-                try {
-                    await apiRequest("/estoque/movimentacoes", {
-                        method: "POST",
-                        body: JSON.stringify({
-                            id_lote: lotesDoItem[0].id,
-                            tipo_movimentacao: "ENTRADA",
-                            quantidade: passo,
-                            motivo: "Ajuste rápido (+)",
-                            confirmar_vencido: true
-                        })
-                    });
-                    await carregarDadosDoBanco();
-                } catch (err) {
-                    alert(err.message);
-                }
+                abrirModalCadastroLoteParaProduto(item);
             });
         });
 
@@ -693,9 +691,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
         infoModal.classList.remove("active");
-        batchProductInput.value = currentSelectedItemForModal.nome;
-        preencherEstoqueMinimoNoModalLote();
-        batchModal.classList.add("active");
+        abrirModalCadastroLoteParaProduto(currentSelectedItemForModal);
     });
 
     infoContactSupplierBtn.addEventListener("click", () => {
@@ -766,7 +762,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Submissão do Formulário de Insumo (sem quantidade inicial e estoque mínimo)
+    // Submissão do Formulário de Insumo
     itemForm.addEventListener("submit", async (e) => {
         e.preventDefault();
 
@@ -837,9 +833,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Controles de Abertura/Fechamento de Modais
     openBatchModalBtn.addEventListener("click", () => {
-        batchProductError.style.display = "none";
-        batchForm.reset();
-        batchModal.classList.add("active");
+        abrirModalCadastroLoteParaProduto(null);
     });
     closeBatchModalBtn.addEventListener("click", () => batchModal.classList.remove("active"));
 
@@ -868,6 +862,13 @@ document.addEventListener("DOMContentLoaded", () => {
         if (e.target === editQtyModal) editQtyModal.classList.remove("active");
         if (e.target === baixaLoteModal) baixaLoteModal.classList.remove("active");
     });
+
+    if (lowStockFilterTrigger) {
+        lowStockFilterTrigger.addEventListener("click", () => {
+            categoryFilterSelect.value = categoryFilterSelect.value === "baixo" ? "todos" : "baixo";
+            renderInventory();
+        });
+    }
 
     searchItemInput.addEventListener("input", renderInventory);
     categoryFilterSelect.addEventListener("change", renderInventory);
